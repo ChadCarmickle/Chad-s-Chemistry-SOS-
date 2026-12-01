@@ -1,0 +1,257 @@
+/* style.css - page chrome around the game canvas (the board itself is drawn in js/game.js) */
+
+/* ---- colour tokens: light by default, dark follows the visitor's system setting ---- */
+:root {
+  --bg: #eceae4; --fg: #1b1f26; --card: #fbfaf7; --mut: #5d646e; --ln: #cfcbc0;
+  --acc: #e8a317; --acc2: #ffd36b; --ink: #2a1c00;
+  --site-width: 1120px;
+  --shadow: 0 2px 0 rgba(0, 0, 0, .10), 0 8px 20px rgba(0, 0, 0, .10);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);      /* keep clear of phone notches */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1217; --fg: #e8eaed; --card: #1a1f27; --mut: #8b929c; --ln: #2e3541;
+    --shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1217; --fg: #e8eaed; --card: #1a1f27; --mut: #8b929c; --ln: #2e3541;
+  --shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }            /* so display:flex never beats the hidden attribute */
+
+body {
+  margin: 0; padding: 12px; background: var(--bg); color: var(--fg);
+  font: 15px/1.4 system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+
+/* ---- header: title, cash chip, help button ---- */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; max-width: var(--site-width); }
+h1 { margin: 0 auto 0 0; font-size: 24px; letter-spacing: -.3px; }
+.chip {
+  display: flex; flex-direction: column; padding: 6px 14px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--ln); box-shadow: var(--shadow);
+}
+.chip small { font-size: 11px; color: var(--mut); }
+.chip strong { font-size: 20px; line-height: 1.1; }
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; font: inherit; font-weight: 600;
+  color: var(--fg); background: var(--card); border: 1px solid var(--ln); border-radius: 10px;
+  box-shadow: var(--shadow); cursor: pointer; transition: transform .08s, border-color .15s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--acc); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.btn.primary { color: var(--ink); border-color: transparent; background: linear-gradient(180deg, var(--acc2), var(--acc)); }
+.btn.on { color: var(--ink); border-color: transparent; background: linear-gradient(180deg, var(--acc2), var(--acc)); }
+.tabs .btn { border-radius: 999px; padding: 7px 14px; }          /* mode tabs are pills */
+#bc::before { content: "\1F4E6"; } #bs::before { content: "\26A1"; }
+#bb::before { content: "\1F916"; } #bm::before { content: "\1F5B1\FE0F"; }
+#ul::before { content: "\1F69A"; }
+
+/* ---- game canvas + touch pad ---- */
+canvas {
+  display: block; width: 100%; aspect-ratio: 7 / 5; height: auto; border-radius: 14px; background: #12151b;
+  box-shadow: var(--shadow); touch-action: none;
+}
+
+/* ---- tutorial dialog ---- */
+dialog { width: min(560px, 92vw); padding: 22px; border: 1px solid var(--ln); border-radius: 18px; background: var(--card); color: var(--fg); box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+dialog::backdrop { background: rgba(5, 8, 12, .65); }
+dialog h2 { margin: 0 0 12px; }
+.how { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.how li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-weight: 600; }
+kbd { min-width: 26px; padding: 3px 7px; text-align: center; font: 600 13px system-ui, sans-serif; background: var(--bg); border: 1px solid var(--ln); border-bottom-width: 3px; border-radius: 6px; }
+@media (max-width: 480px) { .how li { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ---- two clearly separated control panels: Freight (cash + upgrades) and Game modes ---- */
+.panel { width: 100%; max-width: var(--site-width); padding: 10px 14px 12px; background: var(--card); border: 1px solid var(--ln); border-radius: 14px; box-shadow: var(--shadow); }
+.panel h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.panel h2::after { content: ""; flex: 1; height: 1px; background: var(--ln); }       /* rule line after the title */
+.panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.panel .chip { margin-right: auto; box-shadow: none; background: var(--bg); }
+.note { margin: 6px 0 0; font-size: 13px; color: var(--mut); }
+#freight.dim { opacity: .75; }                                                          /* paused while a quiz runs */
+
+/* ---- the board and the Solution beaker laid over its empty corner (left of the lanthanide / actinide rows) ---- */
+.stage { position: relative; width: 100%; max-width: var(--site-width); }
+.beaker { position: absolute; left: .95%; top: 64.3%; width: 10.5%; height: 14.3%; padding: 0; background: none; border: 0; cursor: pointer; transition: transform .12s; }
+.beaker svg { width: 100%; height: 100%; overflow: visible; }
+.beaker:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
+.beaker:disabled { cursor: not-allowed; }
+.beaker:hover:not(:disabled) { transform: translateY(-2px) scale(1.05); }
+.beaker .glass { fill: rgba(190, 230, 255, .10); stroke: #cfeaff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.beaker .lip { fill: #cfeaff; }
+.beaker .ticks { stroke: rgba(255, 255, 255, .55); stroke-width: 1.6; fill: none; }
+.beaker .liquid { fill: #55637a; }                                                       /* locked: dull gray-blue */
+.beaker .sticker { fill: #f4f6f8; }
+.beaker .lbl { font: 800 8px system-ui, sans-serif; fill: #10131a; text-anchor: middle; }
+.beaker .cnt { font: 700 7px system-ui, sans-serif; fill: #5d646e; text-anchor: middle; }
+.beaker .bub { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 1.3; opacity: 0; }
+/* unlocked: neon-green liquid, glow and rising bubbles */
+.beaker.ready .liquid { fill: #7cff6b; }
+.beaker.ready svg { filter: drop-shadow(0 0 7px #7cff6b); }
+.beaker.ready .bub { animation: rise 1.6s infinite; }
+.beaker.ready .b2 { animation-delay: .5s; } .beaker.ready .b3 { animation-delay: .9s; }
+@keyframes rise { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+
+
+/* Keep the original logical board ratio, using more of a desktop viewport without stretching. */
+@media (min-width: 900px) and (min-height: 650px) {
+  :root { --site-width: clamp(760px, calc((100svh - 225px) * 1.4), 1120px); }
+}
+@media (max-width: 600px) {
+  body { padding: 8px; gap: 8px; }
+  h1 { font-size: 21px; flex-basis: 100%; }
+  .panel { padding: 9px; }
+  .panel .row { gap: 6px; }
+  .btn, .tabs .btn { padding: 8px 10px; font-size: 13px; }
+  .panel .chip { margin-right: 0; }
+}
+
+/* Truck customization dialog */
+.paint-swatch { width: 17px; height: 17px; flex: 0 0 17px; border-radius: 50%; background: var(--truck-paint, #e8a317); border: 1px solid #8b929c; }
+#paintDialog { width: min(550px, 94vw); max-height: 90dvh; overflow: auto; }
+.paint-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.paint-heading h2 { margin: 0; font-size: 21px; }
+.paint-close { box-shadow: none; font-size: 22px; line-height: 1; padding: 5px 10px; }
+.paint-description { color: var(--mut); margin: 9px 0 20px; font-size: 13px; }
+.paint-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: center; }
+.paint-wheel-area { display: grid; justify-items: center; gap: 12px; }
+.paint-wheel { position: relative; width: min(100%, 210px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle closest-side, #fff, transparent), conic-gradient(from 90deg, red, yellow, lime, cyan, blue, magenta, red); touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--ln), 0 5px 16px #0002; }
+.paint-shade { position: absolute; inset: 0; border-radius: 50%; background: #000; pointer-events: none; }
+.paint-marker { position: absolute; width: 17px; height: 17px; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #111, 0 2px 4px #0007; transform: translate(-50%, -50%); pointer-events: none; }
+.paint-wheel-caption { text-align: center; font-size: 12px; color: var(--mut); }
+.paint-settings { min-width: 0; display: grid; gap: 5px; }
+.paint-settings label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 650; }
+.paint-settings output, #paintHexHint { color: var(--mut); font-weight: 400; }
+.paint-settings input[type="range"] { width: 100%; margin: 0 0 4px; accent-color: var(--truck-paint); }
+#paintHex { width: 100%; border: 1px solid var(--ln); border-radius: 7px; padding: 8px 10px; font: 600 14px ui-monospace, monospace; color: var(--fg); background: var(--bg); }
+#paintHex[aria-invalid="true"] { border-color: #e5744b; }
+.paint-preview { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; border-radius: 10px; padding: 3px 8px; background: #1b2029; }
+.paint-preview svg { width: 100px; height: 54px; flex: 1; }
+.paint-preview-swatch { width: 30px; height: 30px; border-radius: 7px; border: 1px solid #fff6; background: var(--truck-paint); }
+.paint-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; }
+@media (max-width: 430px) { .paint-layout { grid-template-columns: 1fr; gap: 12px; } .paint-wheel { width: 175px; } }
+
+/* Wide desktop: controls alongside the board so the depot stays visible without scrolling. */
+@media (min-width: 1100px) and (min-height: 650px) {
+  body {
+    --site-width: 100%;
+    display: grid;
+    grid-template-columns: 258px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    max-width: 1500px;
+    margin-inline: auto;
+    gap: 12px;
+  }
+  .top { grid-column: 1 / -1; }
+  #freight { grid-column: 1; grid-row: 2; }
+  #freight + .panel { grid-column: 1; grid-row: 3; }
+  .stage { grid-column: 2; grid-row: 2 / span 2; max-width: min(100%, calc((100svh - 82px) * 1.4)); justify-self: center; }
+  .panel { padding: 10px; }
+  .panel .row { gap: 6px; }
+  #freight .chip { width: 100%; margin-right: 0; }
+  #freight .btn { width: 100%; justify-content: flex-start; font-size: 13px; padding: 7px 9px; }
+  .tabs .btn { font-size: 12px; padding: 6px 10px; }
+}
+
+/* Freight bonus controls and final credits */
+.cheat-btn { border-style: dashed; color: var(--mut); }
+.cheat-btn::before { content: "＋"; color: #39965b; font-weight: 800; }
+.credits-btn { background: #e1f4d8; border-color: #82b56f; color: #245628; }
+#creditsDialog { width: min(560px, 94vw); max-height: 90dvh; overflow: auto; }
+#creditsScene { margin-top: 14px; aspect-ratio: 16 / 9; border-radius: 10px; box-shadow: none; }
+.credits-copy { text-align: center; margin: 16px 0; }
+.credits-copy p { color: var(--mut); margin: 6px 0; font-size: 13px; }
+#creditsDone { display: block; margin-inline: auto; }
+
+/* V4: explicit test controls and an uninterruptible cinematic. */
+.cat-test-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-test { border-style: dashed; font-size: 13px; }
+.cat-test::before { content: '🐾'; }
+.intro-locked .top button, .intro-locked .panel { opacity: .58; }
+.credits-actions { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; }
+#creditsDone { margin: 0; }
+.replay-note, #escapeStatus { text-align: center; font-size: 12px; color: var(--mut); }
+@media (min-width: 1100px) and (min-height: 650px) {
+  #freight .cat-test-row { width: 100%; }
+  #freight .cat-test-row .btn { width: auto; flex: 1; font-size: 11px; padding: 7px 5px; }
+}
+
+/* V5: book in the empty upper-right board area; coordinates stay proportional. */
+.journal-button {
+  position:absolute; left:67%; top:1.9%; width:26.3%; height:7.5%;
+  display:flex; align-items:center; justify-content:center; gap:4%; padding:0 2%;
+  border:1px solid #ac854b; border-radius:8px; background:linear-gradient(160deg,#352b21,#211d1a);
+  box-shadow:0 3px 9px #0006,inset 0 0 0 2px #ffffff0a; color:#f6e2b5; cursor:pointer;
+  container-type:inline-size;
+}
+.journal-button:hover { background:#4c3723; border-color:#ffd080; }
+.journal-button:focus-visible { outline:2px solid #ffd36b; outline-offset:2px; }
+.journal-button svg { height:83%; width:25%; flex:none; }
+.journal-button-copy { min-width:0; text-align:left; display:grid; line-height:1.15; gap:2px; }
+.journal-button-copy strong { font-size:clamp(7px,7.4cqi,16px); white-space:nowrap; }
+.journal-button-copy small { font-size:clamp(6px,5.6cqi,12px); color:#c6ac84; white-space:nowrap; }
+#journalDialog { width:min(1000px,96vw); max-width:96vw; height:min(810px,90dvh); max-height:90dvh; padding:0; overflow:hidden; border:5px solid #674326; border-radius:15px; background:#f5e8cc; color:#382b20; box-shadow:0 24px 70px #0008,inset 0 0 0 1px #d5b88b; color-scheme:light; }
+#journalDialog[open] { display:flex; flex-direction:column; }
+.journal-header { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:22px 27px 14px; background:#f5e8cc; border-bottom:1px solid #dac5a3; }
+.journal-kicker { font:700 10px/1.4 system-ui,sans-serif; color:#866645; letter-spacing:.15em; margin:0 0 5px; }
+#journalTitle { font:700 clamp(25px,4vw,39px)/1.15 Georgia,serif; margin:0 0 4px; color:#5a3822; }
+.journal-subtitle { margin:0; color:#79644e; font-size:13px; }
+.journal-close { flex:none; width:36px; height:36px; font:25px/1 system-ui,sans-serif; color:#68472d; border:1px solid #c7ac83; background:#fbf2df; border-radius:8px; cursor:pointer; }
+.journal-toolbar { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:12px 27px; background:#efe0c1; border-bottom:1px solid #d8c09b; }
+.journal-progress { display:grid; gap:5px; flex:1; max-width:340px; font-size:13px; }
+.journal-progress progress { width:100%; height:8px; border:0; appearance:none; background:#d7c3a3; border-radius:8px; overflow:hidden; }
+.journal-progress progress::-webkit-progress-bar { background:#d7c3a3; }
+.journal-progress progress::-webkit-progress-value { background:#69834c; border-radius:8px; }
+.journal-progress progress::-moz-progress-bar { background:#69834c; }
+.journal-filter { display:flex; align-items:center; gap:7px; font-size:13px; white-space:nowrap; }
+.journal-filter input { accent-color:#657c48; }
+.journal-pages { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-color:#ad9167 #ead8b5; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:14px 33px; padding:22px 27px; background:linear-gradient(90deg,#f7ecd4 0%,#fbf2df 47%,#d9c29d 49.8%,#c7ac82 50%,#e6d3af 50.3%,#fbf2df 53%,#f7ecd4 100%); }
+.journal-entry { display:flex; gap:12px; align-items:flex-start; min-width:0; padding:13px 12px; border:1px solid #ddcaa8; border-radius:8px; background:#fff9eaad; min-height:100px; }
+.journal-tile { width:57px; height:61px; flex:0 0 57px; display:flex; flex-direction:column; padding:5px 7px; border:1px solid #bcae95; border-radius:6px; background:#e6d9c0; color:#8f8068; }
+.journal-tile small { font:600 10px system-ui,sans-serif; }
+.journal-tile strong { text-align:center; font:700 23px/1.4 system-ui,sans-serif; }
+.discovered .journal-tile { background:var(--element-color); border-color:#0003; color:#152129; }
+.journal-entry-copy { min-width:0; flex:1; }
+.journal-entry h3 { font:700 20px/1.2 Georgia,serif; color:#5b3b25; margin:0 0 4px; }
+.journal-entry p { margin:0; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.journal-entry .journal-meta { font-size:11px; color:#846d54; margin-bottom:6px; }
+.journal-fact + .journal-fact { margin-top:8px; padding-top:8px; border-top:1px dashed #d8c6a9; }
+.journal-locked-text,.journal-legacy { color:#88765d; }
+.locked h3 { color:#9d8b6e; }
+.journal-empty { grid-column:1/-1; text-align:center; padding:40px 10px; color:#77634b; }
+.journal-footer { display:flex; justify-content:space-between; gap:8px; padding:10px 27px; color:#80694e; background:#efe0c1; border-top:1px solid #d8c09b; font-size:11px; }
+@media(max-width:600px) {
+  .journal-button { padding:0 1%; gap:3%; border-radius:4px; }
+  .journal-button-copy small { display:none; }
+  .journal-header { padding:15px; }
+  .journal-toolbar { padding:10px 15px; gap:12px; }
+  .journal-pages { grid-template-columns:1fr; padding:12px; gap:9px; background:#f8edd6; }
+  .journal-footer { padding:8px 12px; font-size:10px; }
+  .journal-footer span:last-child { display:none; }
+}
+.journal-pages { grid-auto-rows:max-content; }
+.journal-pages:focus { outline:none; }
+.journal-pages:focus-visible { box-shadow:inset 0 0 0 2px #98774b; }
+.journal-entry { min-height:110px; }
+
+/* Keep the three manual attacks readable in the compact desktop sidebar. */
+@media (min-width: 1100px) and (min-height: 650px) {
+  #freight .cat-test-row .btn { flex: 1 1 42%; justify-content:center; white-space:nowrap; }
+  #freight #catTest3 { flex-basis:100%; }
+}

@@ -1,0 +1,86 @@
+/* Fictional arcade goo, saved with the Freight board. Vehicle and slow timer are session-only. */
+const CLEAN_BAY={x:268,y:490,w:140,h:100};
+const GOO_R=34, GOO_SLOW_TIME=4;
+let cleaner=false, gooSlow=0;
+function gooPuddles(){
+  if(!Array.isArray(S.goo)) S.goo=[];
+  return S.goo;
+}
+function isSweeper(){return !Q && cleaner;}
+function resetCleanupVehicle(){cleaner=false;gooSlow=0;}
+function inCleanupBay(x,y){return x>=CLEAN_BAY.x && x<=CLEAN_BAY.x+CLEAN_BAY.w && y>=CLEAN_BAY.y && y<=CLEAN_BAY.y+CLEAN_BAY.h;}
+function swapCleanupVehicle(){
+  if(Q||INTRO||$('paintDialog').open||$('creditsDialog').open||$('journalDialog').open||$('tut').open)return false;
+  if(!inCleanupBay(T.x,T.y)){msg='Park inside the blue cleanup bay first.';msgT=3;return false;}
+  if(load){msg='Deliver your cargo before swapping vehicles.';msgT=3;return false;}
+  cleaner=!cleaner;gooSlow=0;T.v=0;moved=true;
+  msg=cleaner?'Street sweeper ready!':'Freight truck ready!';msgT=3;
+  return true;
+}
+function addGoo(z){
+  if(!gooPuddles().some(p=>p.z===z)){gooPuddles().push({z});save();}
+}
+function cleanupSpeedFactor(){return Q?1:cleaner?.82:gooSlow>0?.43:1;}
+function cleanupUpdate(dt){
+  gooSlow=Math.max(0,gooSlow-dt);
+  const pools=gooPuddles();
+  let cleaned=false;
+  for(let i=pools.length-1;i>=0;i--){
+    const p=pools[i],a=catCenter(p.z);
+    if(Math.hypot(T.x-a.x,T.y-a.y)>GOO_R+12)continue;
+    if(cleaner){
+      pools.splice(i,1);cleaned=true;burst(a.x,a.y,14,'#9fffd5',95);
+    }else{
+      if(gooSlow<=0){msg='Sticky goo! Truck slowed.';msgT=3;}
+      gooSlow=GOO_SLOW_TIME;
+    }
+  }
+  if(cleaned){msg='Goo cleaned! '+pools.length+' remaining.';msgT=3;save();}
+}
+function drawGooPool(x,y,scale,t){
+  g.save();g.translate(x,y);g.scale(scale,scale);
+  // A bounded layered silhouette: no per-frame blur or particle flood.
+  g.fillStyle='#69f13a24';g.beginPath();g.arc(0,0,GOO_R+5,0,TAU);g.fill();
+  g.fillStyle='#48a91c';g.strokeStyle='#b3ff58';g.lineWidth=2;
+  g.beginPath();for(let i=0;i<24;i++){const a=i/24*TAU,r=GOO_R*(.91+.07*Math.sin(i*2.4)+.035*Math.cos(i*1.3));const px=Math.cos(a)*r,py=Math.sin(a)*r;i?g.lineTo(px,py):g.moveTo(px,py);}g.closePath();g.fill();g.stroke();
+  g.fillStyle='#8aff34b8';g.beginPath();g.ellipse(-3,2,25,23,-.25,0,TAU);g.fill();
+  for(let i=0;i<5;i++){const a=i*2.4,r=8+i*3;g.strokeStyle='#daff8c';g.lineWidth=1.3;g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r,2.5+1.3*Math.sin(t*2+i),0,TAU);g.stroke();}
+  g.strokeStyle='#e4ffa5';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.arc(-4,-3,19,3.65,4.65);g.stroke();g.restore();
+}
+function drawGoo(t){for(const p of gooPuddles()){const a=catCenter(p.z);drawGooPool(a.x,a.y,1,t);}}
+function drawCatVial(c,t){
+  // Small glass prop held by the cartoon cat's muzzle; green stream only during pouring.
+  const pouring=c.state==='pour',x=c.x+c.flip*36,y=c.y-c.h-30;
+  if(pouring){
+    const a=c.anchor;g.save();g.strokeStyle='#afff5b';g.lineWidth=3;g.lineCap='round';g.setLineDash([5,5]);g.lineDashOffset=-t*35;
+    g.beginPath();g.moveTo(x+c.flip*9,y+12);g.quadraticCurveTo(x+c.flip*15,y+27,a.x,a.y);g.stroke();g.restore();
+  }
+  g.save();g.translate(x,y);g.scale(c.flip,1);g.rotate(pouring?2.25:-.65);
+  g.fillStyle='#c7eaf5d9';g.strokeStyle='#ecfaff';g.lineWidth=1.2;g.beginPath();g.roundRect(-4,-10,9,22,3);g.fill();g.stroke();
+  g.fillStyle='#8cff36';g.beginPath();g.roundRect(-2,1,5,Math.max(1,8-(pouring?c.t*4:0)),1);g.fill();
+  g.fillStyle='#e4f3f4';g.fillRect(-4,-12,9,3);g.restore();
+}
+function sweeperArt(phase=0){
+  g.fillStyle='#10212b';for(const x of [-22,13]){g.fillRect(x,-16,11,5);g.fillRect(x,11,11,5);}
+  g.fillStyle='#2385ab';g.strokeStyle='#8fdff1';g.lineWidth=1.2;g.beginPath();g.roundRect(-33,-13,55,26,5);g.fill();g.stroke();
+  g.fillStyle='#d3e9ed';g.beginPath();g.roundRect(-28,-9,23,18,3);g.fill();g.fillStyle='#70929d';g.fillRect(-23,-6,13,2);g.fillRect(-23,0,13,2);
+  g.fillStyle='#184459';g.beginPath();g.roundRect(0,-10,19,20,3);g.fill();g.fillStyle='#9ee7f4';g.fillRect(12,-8,5,16);
+  g.fillStyle='#ffce67';g.beginPath();g.arc(-2,0,3,0,TAU);g.fill();
+  g.strokeStyle='#899daa';g.lineWidth=3;g.beginPath();g.moveTo(14,-9);g.lineTo(27,-14);g.moveTo(14,9);g.lineTo(27,14);g.stroke();
+  for(const side of [-1,1]){g.save();g.translate(27,side*13);g.rotate(phase*side);g.fillStyle='#e9b858';g.beginPath();g.arc(0,0,10,0,TAU);g.fill();g.strokeStyle='#594d38';g.lineWidth=1.5;for(let i=0;i<10;i++){const a=i*TAU/10;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*9,Math.sin(a)*9);g.stroke();}g.fillStyle='#c9dce0';g.beginPath();g.arc(0,0,3,0,TAU);g.fill();g.restore();}
+}
+let brushPhase=0;
+function drawSweeper(){g.save();g.translate(T.x,T.y);g.rotate(T.a);g.scale(.8,.8);if(Math.abs(T.v)>5)brushPhase+=.24;sweeperArt(brushPhase);g.restore();}
+function drawCleanupBay(t){
+  const {x,y,w,h}=CLEAN_BAY,near=inCleanupBay(T.x,T.y);
+  g.save();g.translate(x,y);g.fillStyle='#1b303b';g.beginPath();g.roundRect(0,0,w,h,9);g.fill();
+  g.strokeStyle=near?'#b5f5ff':'#4eafd0';g.lineWidth=near?2.8:1.8;g.setLineDash([6,4]);g.stroke();g.setLineDash([]);
+  g.fillStyle='#294652';g.fillRect(9,25,w-18,48);
+  g.strokeStyle='#55747d';g.lineWidth=2;for(let xx=13;xx<w-8;xx+=11){g.beginPath();g.moveTo(xx,69);g.lineTo(xx+8,61);g.stroke();}
+  g.fillStyle='#b7ecfa';g.textAlign='center';g.textBaseline='middle';g.font='800 12px system-ui,sans-serif';g.fillText('CLEANUP BAY',w/2,13);
+  // Show the parked alternate vehicle.
+  g.save();g.translate(w/2,46);g.scale(.8,.8);
+  if(!cleaner)sweeperArt(0);else{g.fillStyle=truckPaint;g.fillRect(-35,-13,40,26);g.fillStyle='#151a20';g.fillRect(-31,-9,32,18);g.fillStyle=truckPaint;g.beginPath();g.roundRect(7,-11,20,22,4);g.fill();g.fillStyle='#7fc4ee';g.fillRect(18,-8,5,16);}
+  g.restore();g.font='700 10px system-ui,sans-serif';g.fillStyle=near?'#d9fffc':'#8ebdcd';g.fillText(near?(load?'Unload cargo first':cleaner?'E / Click: freight':'E / Click: sweeper'):'Park here to swap',w/2,85);
+  g.restore();
+}

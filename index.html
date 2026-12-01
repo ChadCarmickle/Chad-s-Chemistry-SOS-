@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Periodic Freight</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- title + help -->
+  <header class="top">
+    <h1>&#x1F69A; Periodic Freight</h1>
+    <button class="btn" id="ri">&#x1F3AC; Replay intro</button>
+    <button class="btn" id="help">&#x2753; How to play</button>
+  </header>
+
+  <!-- SECTION 1: Freight (cash + upgrades). Labels are filled in by ui() in js/game.js. -->
+  <section class="panel" id="freight">
+    <h2>Freight</h2>
+    <div class="row">
+      <div class="cash chip"><small>Cash &middot; <span id="n">0</span> of 118 restored</small><strong id="m">$0</strong></div>
+      <button class="btn" id="bc"></button>
+      <button class="btn" id="bs"></button>
+      <button class="btn" id="bb"></button>
+      <button class="btn" id="bm"></button>
+      <button class="btn paint-btn" id="paintOpen" type="button" aria-haspopup="dialog"><span id="paintSwatch" class="paint-swatch" aria-hidden="true"></span> Truck color</button>
+      <button class="btn cheat-btn" id="cheatCash" type="button" title="Cheat: add cash to your Freight save">Add $1,000</button>
+      <div class="cat-test-row"><button class="btn cat-test" id="catTest1" type="button">Cat attack 1</button><button class="btn cat-test" id="catTest2" type="button">Cat attack 2</button><button class="btn cat-test" id="catTest3" type="button">Cat attack 3</button></div>
+      <button class="btn credits-btn" id="creditsOpen" type="button" hidden aria-haspopup="dialog">⚗️ Credits</button>
+      <button class="btn" id="bt">Test: finish all but one</button>
+      <button class="btn" id="br">Reset game</button>
+    </div>
+    <p class="note" id="fnote" hidden>Freight upgrades are paused while you play a quiz. Switch back to Freight to keep earning.</p>
+  </section>
+
+  <!-- SECTION 2: Game modes (data-m is the mode number used by js/game.js) -->
+  <section class="panel">
+    <h2>Game modes</h2>
+    <nav class="row tabs" id="modes">
+      <button class="btn" data-m="0">Freight</button>
+      <button class="btn" data-m="1">Guess by weight</button>
+      <button class="btn" data-m="2">Diatomic seven</button>
+      <button class="btn" data-m="3">Ion charges</button>
+      <button class="btn" data-m="4">Element families</button>
+      <button class="btn primary" id="ul" hidden>Unload (Space)</button>
+    </nav>
+  </section>
+
+  <!-- The board. The Solution beaker sits on top of the empty corner left of the lanthanide / actinide rows. -->
+  <div class="stage">
+    <canvas id="c" aria-label="Periodic table delivery game"></canvas>
+    <button id="journalOpen" class="journal-button" type="button" aria-haspopup="dialog" aria-label="Open Element Journal" hidden>
+      <svg viewBox="0 0 44 42" aria-hidden="true"><path d="M22 8C15 3 8 4 3 7v29c7-3 13-2 19 2 6-4 12-5 19-2V7c-5-3-12-4-19 1Z" fill="#82522d" stroke="#e4b66f" stroke-width="2"/><path d="M22 8C16 5 10 5 6 8v24c6-2 11-1 16 3 5-4 10-5 16-3V8c-4-3-10-3-16 0Z" fill="#f8e7bb"/><path d="M22 9v26M10 13l8 1M10 18l8 1M10 23l8 1M26 14l8-1M26 19l8-1M26 24l8-1" stroke="#a7814c" stroke-width="1.5" stroke-linecap="round"/><path d="M30 7v14l3-3 3 2V6" fill="#a34435"/></svg>
+      <span class="journal-button-copy"><strong>Element Journal</strong><small id="journalBadge">0 / 118 discovered</small></span>
+    </button>
+    <button id="sol" class="beaker" type="button" hidden aria-label="Solution" title="Unlocks after 3 wrong drops in a round">
+      <svg viewBox="0 0 90 90" aria-hidden="true">
+        <path class="liquid" d="M20 38 Q32 33 45 38 T70 38 V69 Q70 81 58 81 H32 Q20 81 20 69 Z"/>
+        <circle class="bub b1" cx="32" cy="70" r="3"/><circle class="bub b2" cx="46" cy="72" r="2.4"/><circle class="bub b3" cx="58" cy="70" r="3.2"/>
+        <path class="glass" d="M18 12 V69 Q18 83 32 83 H58 Q72 83 72 69 V12"/>
+        <rect class="lip" x="12" y="8" width="66" height="7" rx="3.5"/>
+        <path class="ticks" d="M18 28 H27 M18 40 H25 M18 52 H27"/>
+        <rect class="sticker" x="23" y="46" width="44" height="26" rx="3"/>
+        <text class="lbl" x="45" y="58">Solution</text>
+        <text class="cnt" id="solN" x="45" y="68">(0/3)</text>
+      </svg>
+    </button>
+  </div>
+
+  <!-- A persistent, scrollable collection of the exact facts earned in Freight. -->
+  <dialog id="journalDialog" aria-labelledby="journalTitle">
+    <header class="journal-header">
+      <div><p class="journal-kicker">PERIODIC FREIGHT · FIELD NOTES</p><h2 id="journalTitle">Element Journal</h2><p class="journal-subtitle">A collection of discoveries from your deliveries.</p></div>
+      <button id="journalClose" class="journal-close" type="button" aria-label="Close Element Journal">&times;</button>
+    </header>
+    <div class="journal-toolbar">
+      <div class="journal-progress"><strong id="journalProgressText" aria-live="polite">0 of 118 discovered</strong><progress id="journalProgress" max="118" value="0" aria-label="Elements discovered"></progress></div>
+      <label class="journal-filter"><input id="journalDiscoveredOnly" type="checkbox"> Discovered only</label>
+    </div>
+    <div id="journalPages" class="journal-pages" tabindex="0" aria-label="Element entries, scroll to explore"></div>
+    <footer class="journal-footer"><span>118 elements · arranged by atomic number</span><span>Deliver to unlock a new entry</span></footer>
+  </dialog>
+
+  <!-- Truck paint: live preview, full-spectrum HSV wheel and precise hex entry. -->
+  <dialog id="paintDialog" aria-labelledby="paintTitle">
+    <div class="paint-heading"><h2 id="paintTitle">Customize your truck</h2><button class="btn paint-close" id="paintClose" type="button" aria-label="Close color picker">&times;</button></div>
+    <p class="paint-description">Pick any color for your cab and trailer. Changes apply instantly and are saved on this device.</p>
+    <div class="paint-layout">
+      <div class="paint-wheel-area">
+        <div id="paintWheel" class="paint-wheel" aria-hidden="true"><div id="paintShade" class="paint-shade"></div><span id="paintMarker" class="paint-marker"></span></div>
+        <span class="paint-wheel-caption">Drag around the wheel to mix a color.</span>
+      </div>
+      <div class="paint-settings">
+        <div class="paint-preview"><svg viewBox="0 0 100 58" aria-label="Truck paint preview" role="img"><rect x="5" y="17" width="56" height="28" rx="3" fill="var(--truck-paint)"/><rect x="10" y="21" width="46" height="20" rx="2" fill="#14171c"/><rect x="64" y="19" width="27" height="24" rx="5" fill="var(--truck-cab)"/><rect x="80" y="22" width="6" height="18" rx="2" fill="#7fc4ee"/><g fill="#242a34"><rect x="13" y="13" width="12" height="5" rx="1"/><rect x="13" y="44" width="12" height="5" rx="1"/><rect x="46" y="13" width="12" height="5" rx="1"/><rect x="46" y="44" width="12" height="5" rx="1"/><rect x="73" y="14" width="11" height="5" rx="1"/><rect x="73" y="43" width="11" height="5" rx="1"/></g><g fill="#fff7c2"><rect x="91" y="21" width="3" height="5"/><rect x="91" y="36" width="3" height="5"/></g></svg><span id="paintPreview" class="paint-preview-swatch"></span></div>
+        <label for="paintHue">Hue <output id="paintHueValue"></output></label><input id="paintHue" type="range" min="0" max="359" step="1">
+        <label for="paintSat">Saturation <output id="paintSatValue"></output></label><input id="paintSat" type="range" min="0" max="100" step="1">
+        <label for="paintBright">Brightness <output id="paintBrightValue"></output></label><input id="paintBright" type="range" min="0" max="100" step="1">
+        <label for="paintHex">Hex color</label><input id="paintHex" type="text" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#E8A317" aria-describedby="paintHexHint"><small id="paintHexHint">Enter a six-digit hex code.</small>
+      </div>
+    </div>
+    <div class="paint-actions"><button class="btn" id="paintReset" type="button">Restore original</button><button class="btn primary" id="paintDone" type="button">Done</button></div>
+  </dialog>
+
+  <dialog id="creditsDialog" aria-labelledby="creditsTitle">
+    <div class="paint-heading"><h2 id="creditsTitle">Credits</h2><button class="btn paint-close" id="creditsClose" type="button" aria-label="Close credits">&times;</button></div>
+    <canvas id="creditsScene" width="640" height="360" role="img" aria-label="A sad cartoon lab cat in a time-out cage beneath a Time out sign."></canvas>
+    <div class="credits-copy"><strong>Periodic Freight · Chemistry SOS</strong><p>118 elements restored. The lab is safe again!</p><p>Special thanks to the freight driver, the robot crew, and one very mischievous lab cat.</p></div>
+    <p class="replay-note" id="replayNote">Play again starts a fresh Freight game. Your truck color is kept.</p>
+    <div class="credits-actions"><button class="btn" id="creditsDone" type="button">Back to Freight</button><button class="btn primary" id="creditsReplay" type="button">Play again</button></div>
+    <p id="escapeStatus" role="status" hidden></p>
+  </dialog>
+
+  <!-- tutorial (opened automatically the first time, or with the help button) -->
+  <dialog id="tut">
+    <h2>How to play</h2>
+    <ul class="how">
+      <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span>Drive the truck. Both sets of keys work.</span></li>
+      <li><span class="keys">&#x1F5B1;&#xFE0F; Click</span><span>Click a gray slot to take that element as your job.</span></li>
+      <li><span class="keys">&#x1F4E6; Depot</span><span>Drive into the dashed DEPOT to load up, then get close to the glowing slot (inside the dashed ring) to unload.</span></li>
+      <li><span class="keys"><kbd>Space</kbd></span><span>Quiz modes: park next to the slot you think is right and press Space (or Unload).</span></li>
+      <li><span class="keys"><kbd>Esc</kbd></span><span>Drop an empty job so you can pick another one.</span></li>
+      <li><span class="keys">&#x1F9EA; Solution</span><span>Stuck in a quiz? After 3 wrong drops in a round, the Solution beaker on the board lights up. Click it to see the right slot.</span></li>
+      <li><span class="keys">&#x1F916; Robots</span><span>Buy a robot, press &ldquo;Click sends: robot&rdquo;, then click a slot to send it. Click the slot again when no robots are idle to recall them.</span></li>
+      <li><span class="keys">🐈 Lab cat</span><span>Every 10 newly restored elements, the cat guards an unfinished slot, claws a restored element, or spills glowing goo. Drive close to chase off the guard; clawed tiles must be delivered again. Goo slows the freight truck for 4 seconds after leaving it.</span></li>
+      <li><span class="keys">🧹 Cleanup bay</span><span>Finish carrying any cargo, park in the blue bay beside the depot and click it or press E to switch to a street sweeper. Drive across goo to clean it, then return to the bay to switch back. Robots keep working.</span></li>
+      <li><span class="keys">📖 Element Journal</span><span>Open the book at the top right to review the fun facts you have unlocked by completing deliveries.</span></li>
+      <li><span class="keys">&#x1F4B0; Cash</span><span>Deliveries pay money. Buy a bigger bed, a faster engine and little robots.</span></li>
+    </ul>
+    <button class="btn primary" id="tutOk">Let&rsquo;s roll!</button>
+  </dialog>
+
+  <!-- scripts share one global scope, so the order matters -->
+  <script src="js/game.js"></script>
+  <script src="js/intro.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/paint.js"></script>
+  <script src="js/cat-events.js"></script>
+  <script src="js/journal.js"></script>
+  <script src="js/cleanup.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
