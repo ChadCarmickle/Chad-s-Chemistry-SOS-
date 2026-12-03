@@ -1,4 +1,4 @@
-/* style.css - page chrome around the game canvas (the board itself is drawn in js/game.js) */
+/* style.css - page chrome around the game canvas (the board itself is drawn in js/core/game.js) */
 
 /* ---- colour tokens: light by default, dark follows the visitor's system setting ---- */
 :root {
@@ -319,3 +319,132 @@ kbd { min-width: 26px; padding: 3px 7px; text-align: center; font: 600 13px syst
 .beam-btn.beam-active { border-color:#f66a86; color:#ffb2c0; background:#412530; }
 
 .training-nav-hint { color:var(--muted); font-size:.82rem; margin:9px 0 0; }
+/* V9: three-column dashboard, accessible purchase shortcuts and consistent training controls. */
+.right-stack{display:flex;flex-direction:column;gap:12px;width:100%;max-width:var(--site-width);}
+.right-stack .panel{padding:14px;}
+.right-stack .tabs,.weather-options{display:grid;grid-template-columns:1fr;gap:8px;}
+.right-stack .btn{width:100%;justify-content:flex-start;text-align:left;border-radius:9px;min-height:42px;white-space:normal;}
+.weather-note{color:var(--mut);font-size:12px;margin:0 0 10px;}
+#freight .freight-controls{display:grid;grid-template-columns:1fr;gap:8px;}
+#freight .btn{width:100%;min-height:44px;font-size:14px;padding:10px 11px;line-height:1.3;text-align:left;white-space:normal;position:relative;}
+#freight .btn[data-key]{padding-right:38px;}
+#freight .btn[data-key]::after{content:attr(data-key);position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;min-width:22px;text-align:center;padding:3px 4px;border-radius:5px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);}
+#freight .freight-group-label{font-size:11px;letter-spacing:.1em;margin-top:6px;}
+#freight .cash strong{font-size:27px;}
+#freight .cash{padding:12px;}
+#freight .btn:not(:disabled):hover{background:var(--bg);border-color:var(--acc);}
+@media(min-width:1100px){body{display:grid;--site-width:100%;grid-template-columns:270px minmax(0,1fr) 210px;grid-template-rows:auto auto auto;max-width:1900px;align-items:start;gap:14px;}
+.top{grid-column:1/-1;grid-row:1;}.control-stack{grid-column:1;grid-row:2/4;align-self:start;}.stage{grid-column:2;grid-row:2;max-width:100%;justify-self:center;}.right-stack{grid-column:3;grid-row:2/4;align-self:start;}.cheats-corner{grid-column:2;grid-row:3;max-width:100%;margin:0;}
+}
+@media(max-width:1099px){body{display:flex;}.control-stack{order:2}.stage{order:1}.right-stack{order:3}.cheats-corner{order:4}.right-stack .tabs,.weather-options{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.training-board{position:relative;width:min(100%,111.3vh);margin:auto;}
+#trainingCanvas{width:100%;}
+#trainingShop{position:absolute;left:2%;top:5%;width:30%;padding:clamp(4px,1vw,10px);display:flex;flex-direction:column;gap:5px;border:1px solid #596876;border-radius:8px;background:#1b252ef2;color:#e6edf4;}
+.training-shop-label{font-weight:750;font-size:clamp(8px,1.2vw,12px);letter-spacing:.08em;color:#a8bdcf;}
+#trainingShop .btn{justify-content:flex-start;white-space:normal;text-align:left;font-size:clamp(9px,1.3vw,13px);padding:clamp(3px,.7vw,8px);border-radius:6px;color:#e6edf4;background:#293744;border-color:#627485;box-shadow:none;min-height:0;}
+#trainingShop .btn.demo-selected{border-color:#ffd36b;color:#ffd36b;}
+#trainingShop .btn.demo-done{border-color:#65d2a0;color:#b3f3d4;}
+#trainingUpgradeButtons{display:grid;gap:3px;}
+#trainingCursor{position:absolute;pointer-events:none;z-index:2;color:white;font-size:clamp(18px,3vw,32px);transform:rotate(215deg);text-shadow:1px 2px 3px #000;animation:demoCursor 2.6s ease-in-out infinite;}
+@keyframes demoCursor{0%,12%{left:66%;top:44%;opacity:0;}20%{opacity:1;}60%,82%{left:20%;top:20%;opacity:1;}90%,100%{left:20%;top:20%;opacity:0;}}
+#trainingDialog .onboard-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+#trainingDialog .onboard-actions .btn{justify-content:center;white-space:normal;text-align:center;}
+@media(max-width:580px){#trainingDialog .onboard-actions{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(prefers-reduced-motion:reduce){#trainingCursor{animation:none;left:20%;top:20%;}}
+@keyframes demoCursor{0%,12%{left:66%;top:44%;opacity:0;}20%{opacity:1;}60%,82%{left:19%;top:var(--cursor-target,20%);opacity:1;}90%,100%{left:19%;top:var(--cursor-target,20%);opacity:0;}}
+:root:not([data-theme="dark"]) #rangeUpgrade{color:#24635d;}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #rangeUpgrade{color:#c4efe5;}}
+#trainingShop .btn:not(:disabled):hover{border-color:#ffd36b;background:#354351;}
+@media(max-width:650px){.training-board{display:flex;flex-direction:column;gap:8px;}#trainingShop{position:static;width:100%;}#trainingUpgradeButtons{grid-template-columns:repeat(2,minmax(0,1fr));}#trainingShop .btn{font-size:12px;padding:7px;}#trainingCursor{display:none;}}
+
+/* V10: reserved canvas headroom and top-bar cheat control. */
+#c{aspect-ratio:840 / 642;}
+.stage .journal-button{top:8.32%;height:7.01%;}
+.stage .beaker{top:66.64%;height:13.36%;}
+.top #cheatsCorner{display:inline-flex;align-items:center;}
+.top #cheatsCorner[hidden]{display:none;}
+.top .cheats-launch{padding:9px 12px;font-size:13px;}
+
+/* V10.2 — one-window dashboard. Keep the playfield ratio and all overlay anchors intact. */
+.top { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:center; }
+.header-start,.header-end,.header-middle { display:flex; align-items:center; gap:6px; min-width:0; }
+.header-start { justify-content:flex-start; }
+.header-middle { justify-content:center; }
+.header-end { justify-content:flex-end; flex-wrap:wrap; }
+.header-start h1 { margin:0; font-size:clamp(16px,1.65vw,25px); line-height:1.15; letter-spacing:-.4px; }
+.top .btn,.top .cheats-launch { padding:8px 10px; font-size:clamp(11px,.93vw,14px); white-space:nowrap; min-height:34px; }
+.top .reset-btn { color:var(--mut); border-color:var(--ln); white-space:normal; max-width:115px; flex-shrink:0; justify-content:center; text-align:center; }
+.top .reset-btn:hover:not(:disabled) { color:#d65b57; border-color:#d65b57; }
+.top #paintOpen { justify-content:center; }
+@media (min-width: 900px) and (min-height: 540px) {
+  body { --site-width:100%; --dashboard-gap:clamp(6px,1vw,14px); --panel-pad:clamp(6px,1.1vh,12px); --control-gap:clamp(3px,.7vh,8px); --control-height:clamp(28px,5.1vh,48px); --control-font:clamp(11px,1.65vh,15px); margin:0 auto; padding:var(--dashboard-gap); width:100%; max-width:2200px; height:100dvh; display:grid; grid-template-columns:clamp(190px,18vw,280px) minmax(0,1fr) clamp(145px,13.5vw,215px); grid-template-rows:auto minmax(0,1fr); gap:var(--dashboard-gap); align-items:start; }
+  .top { grid-column:1/-1; grid-row:1; max-width:none; }
+  .control-stack,.right-stack { grid-row:2; max-width:none; min-height:0; align-self:start; gap:var(--control-gap); }
+  .control-stack { grid-column:1; }
+  .right-stack { grid-column:3; }
+  .stage { grid-column:2; grid-row:2; max-width:100%; width:100%; align-self:center; justify-self:center; container-type:normal; }
+  #freight,.right-stack .panel { padding:var(--panel-pad); }
+  .panel h2 { font-size:clamp(10px,1.5vh,13px); margin-bottom:var(--control-gap); }
+  #freight .freight-controls,.right-stack .tabs,.weather-options { gap:var(--control-gap); }
+  #freight .btn,.right-stack .btn { min-height:var(--control-height); font-size:var(--control-font); padding:clamp(4px,.65vh,9px) 8px; line-height:1.15; justify-content:flex-start; }
+  #freight .btn[data-key] { padding-right:29px; }
+  #freight .btn[data-key]::after { min-width:16px; padding:2px 3px; right:5px; font-size:10px; }
+  #freight .freight-group-label { font-size:clamp(9px,1.35vh,11px); margin-top:2px; padding-top:3px; line-height:1.15; }
+  #freight .cash { width:100%; margin:0; padding:clamp(5px,.8vh,10px); }
+  #freight .cash strong { font-size:clamp(19px,3.2vh,29px); }
+  #freight .freight-mouse-hint,.weather-note { font-size:clamp(10px,1.4vh,12px); line-height:1.2; padding:0; margin:0 0 3px; }
+  .stage { max-width:min(100%, calc((100dvh - 100px)*840/642)); }
+  /* Reserve exactly the available grid-row height for the aspect-ratio-preserving board. */
+  body { container-type:size; }
+}
+@media (min-width:900px) and (min-height:540px) and (max-height:680px) {
+  body { --control-height:28px; --control-gap:3px; --panel-pad:6px; }
+  .top .btn,.top .cheats-launch { padding:5px 7px; min-height:30px; }
+  #freight .btn,.right-stack .btn { padding-top:4px; padding-bottom:4px; }
+}
+@media (max-width:1099px) {
+  .header-start h1 { font-size:16px; }
+  .header-end { gap:4px; }
+  .top .btn,.top .cheats-launch { padding:6px 7px; font-size:11px; }
+}
+@media (max-width:899px), (max-height:539px) {
+  body { display:flex; height:auto; }
+  .top { grid-template-columns:1fr auto; }
+  .header-start { flex-wrap:wrap; }
+  .header-start h1 { flex-basis:auto; }
+  .header-end { grid-column:1/-1; justify-content:center; }
+  .stage { order:1; max-width:100%; }
+  .control-stack { order:2; }
+  .right-stack { order:3; }
+  .right-stack .tabs,.weather-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+.board-slot { width:100%; min-width:0; max-width:var(--site-width); }
+@media (min-width:900px) and (min-height:540px) {
+  .board-slot { grid-column:2; grid-row:2; align-self:stretch; min-height:0; container-type:size; display:grid; place-items:center; }
+  .board-slot .stage { width:min(100%,calc(100cqh * 840 / 642)); max-width:100%; grid-row:auto; grid-column:auto; }
+  body { container-type:normal; }
+}
+@media (max-width:899px), (max-height:539px) { .board-slot { order:1; } }
+/* Progression controls: keep desktop dashboard compact. */
+#progressHint{position:fixed;z-index:25;pointer-events:none;background:#29261b;color:#ffe6a0;border:1px solid #e5b954;border-radius:8px;padding:8px 12px;font:700 13px system-ui;box-shadow:0 4px 16px #0009;max-width:min(250px,65vw);}
+#progressHint[hidden]{display:none;}
+#progressHint::before{content:'◀';position:absolute;right:100%;top:50%;transform:translateY(-50%);color:#e5b954;}
+@media(min-width:900px) and (min-height:540px) and (max-height:760px){body{--control-height:24px;--control-gap:2px;--panel-pad:5px;}#freight .btn{padding-top:3px;padding-bottom:3px;min-height:var(--control-height);font-size:clamp(10px,1.55vh,13px);}#freight .freight-group-label{margin-top:1px;padding-top:2px;}#freight .cash{padding:4px 7px;}#freight .cash strong{font-size:20px;}}
+
+/* Compact seasonal controls keep the single-window dashboard. */
+.season-controls{display:grid;gap:var(--control-gap,5px);margin-top:7px}.season-controls small{color:var(--mut);font-size:11px;line-height:1.2}.season-controls .btn.on{border-color:#87c9ae;background:#21453b;color:#b9f2d8}
+@media(min-width:900px) and (min-height:540px){.right-stack{--control-height:clamp(24px,3.8vh,38px);--control-gap:clamp(2px,.5vh,5px)}.right-stack .btn{padding-top:3px;padding-bottom:3px}.season-controls{margin-top:4px}.season-controls small{font-size:10px}}
+
+/* The journal's visual is part of the board render; keep its native hit target. */
+.stage .journal-button, .stage .journal-button:hover, .stage .journal-button:focus-visible { opacity:0; }
+
+/* V14.3: compact training header and first-night guide. */
+#trainingInstructions{margin:6px 0;font-size:.95rem;font-weight:600;}
+#trainingDialog .training-status{padding:6px 10px;margin-bottom:7px;font-size:.88rem;min-height:0;}
+#nightHint{position:fixed;z-index:26;pointer-events:none;background:#29261b;color:#ffe6a0;border:1px solid #e5b954;border-radius:8px;padding:8px 12px;font:700 13px system-ui;box-shadow:0 4px 16px #0009;max-width:min(230px,65vw);}
+#nightHint[hidden]{display:none;}
+#nightHint::after{content:'▶';position:absolute;left:100%;top:50%;transform:translateY(-50%);color:#e5b954;}
+
+/* V14.6: fit the extra cycle control without increasing dashboard height. */
+@media(min-width:900px) and (min-height:540px) and (max-height:760px){.right-stack{--control-height:clamp(21px,3.5vh,27px);--control-gap:2px}.right-stack .btn{padding:2px 6px;font-size:clamp(10px,1.55vh,12px)}.right-stack .weather-note{margin:0 0 2px}.season-controls{margin-top:3px;gap:2px}}

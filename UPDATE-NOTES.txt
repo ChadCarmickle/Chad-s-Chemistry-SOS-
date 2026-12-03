@@ -1,3 +1,101 @@
+V14.6 — Work Zone Lighting & Parking
+- Depot and cleanup bay have four perimeter lights each, with full-zone night illumination. Hazard label has protected contrast; lane markers moved away from it.
+- Cleaning drones return to four horizontal slots and face right with stationary brushes when parked.
+- Cycle under Weather rotates Auto / Day / Night; session-only, defaults to Auto after reload. Cheats set a phase and resume Auto.
+- Retains V14.5 night-cat path coordinate fix and cargo HUD. Christmas light collection unchanged.
+
+V14.4 — Holiday Lights & Night Polish
+- Fixed utility lamps at depot, lower-right edge and open lane. Small pools of light preserve dark element labels elsewhere.
+- Cheats can set Day or Night; automatic cycle resumes from that phase.
+- Christmas lights twinkle and are collected by a cosmetic robot after 180 active gameplay seconds. The removal is once per winter visit; changing weather or reloading resets decorations.
+
+V14.3 — Flashlight & Quick Training
+- First-night hint saved once per game.
+- Fully dark night board outside light sources; F reveals nearby tiles.
+- Night-only flashlight cat and Cheats preview.
+- Shortened training instructions; new 11th lesson.
+- Validation: all JS files passed node --check; inline Chromium checks passed for first-night hint, opaque night mask, F toggle, 36 sampled night-cat frames, dawn cancellation, all 11 practice screens and training save isolation. Full manual playthrough and live deployment not tested.
+
+V14.2 — Turkey Taxi & Costume Polish (2026.12.03.14.2)
+
+- Replaced the dog head overlay with a tan puppy onesie, floppy animated ears, cream chest, open cat face and red collar with a bone tag.
+- Added a random autumn bonus scene in which the turkey pulls the cat in a red wagon. Eligible fall events have a 22% bonus chance; the original linked turkey chase/wagon sequence cannot be interrupted, and bonus scenes cannot repeat consecutively. A Cheats preview is available.
+- Element Journal artwork is drawn inside the game canvas before the truck, trailers and other vehicles. The original native button remains a transparent, accessible click target; the journal stays readable at night.
+- Validation: all JavaScript scripts passed Node syntax checking; inline Chromium rendered 336 sampled autumn frames (eight scenes, both directions) without page errors. Verified journal overlap, clickable dialog and night hit target, random bonus scheduling, and the original 12-second turkey follow-up. Screenshots visually reviewed. No full manual gameplay or live deployment tested.
+
+V14.1 — Animation & Code Cleanup (2026.12.03.14.1)
+
+- Shared cat drawing moved into js/art/cat-art.js; costume layers now use the same body transform and gait. Redesigned ghost sheet, bat wings and dog hood. Rain boots follow each actual paw. Smoother umbrella drop and retrieval, better wagon connections, wheel direction and exit spacing, and measured dialogue margins.
+- Reorganized 21 classic JavaScript files under core, gameplay, events, art, weather and ui. Split scene scheduling, cheat previews, and autumn artwork out of their previous files; formatted the updated seasonal source. Explicit script order is preserved. README documents the structure and migration. Save keys, gameplay balance, and season thresholds are unchanged.
+- Installation: back up locally modified source, replace the old js directory (rather than merging), copy the new index.html and css, README and update notes. Preserve .git. No build required.
+- Validation: all 21 scripts passed node --check. Inline Chromium tests passed for 868 sampled seasonal frames (14 scenes in both directions), 112 complete board renders including night, render transform balance, save isolation after initial hazard-array initialization, 100 pumpkin layouts, winter/snowman/turkey sequencing, season milestones, and robot/mouse chases. Visually reviewed one sampled frame per seasonal scene and the ghost in game. Tests used simulated time and storage; no complete manual playthrough, live deployment or GPU benchmark.
+
+V14 — Harvest & Holiday (2026.12.03.14)
+
+- Fall pumpkins grow in seven randomized, spaced positions along the open strip between the main table and detached rows. Their night glow and cosmetic-only behavior remain.
+- Harvest tractor replaces pumpkin-head scene. Cat rides a green tractor towing a wagon of hay bales and pumpkins; three additional costume scenes (ghost, bat, dog). Turkey chase is followed by a harmless turkey wagon ride about 12 active seconds later, subject to real cat attack priority. Existing trick-or-treat scene remains. Seven autumn scenes rotate.
+- Winter begins automatically at 90 restored elements, with a separate saved flag to preserve V13 milestone compatibility. Manual snowfall also starts winter. Cat hangs a string of 30 colored lights along the open lane as its first seasonal scene, beginning after two active seconds when no other encounter blocks it. Decorations glow at night and disappear when weather changes. Lights are session/season-only, so installation plays again after a reload. Snowball and snowman scenes remain, with 120-second follow-up.
+- All new events are cosmetic; no change to freight save economy or five-attack rotation. New preview buttons in Cheats.
+- Validation: Node syntax checks; 1,842 sampled Chromium frames for all 14 weather scenes in both directions, save isolation, 100 randomized pumpkin layouts, winter and finale thresholds, snowman and turkey follow-up scheduling. Inline page and simulated storage/time because browser navigation is restricted. Full manual gameplay and live deployment not tested.
+
+V13 — Seasons After Dark (2026.12.03.13)
+
+- Hard hat unlocked at the existing Hazard Transport milestone (20 main-table elements); on by default, toggleable and saved. Cosmetic only.
+- 180 seconds of active Freight play per day/night cycle: 105 day, 15 dusk, 45 night, 15 dawn. F or the Lights button toggles a directional headlight cone. Day/night and headlight state are session-only; quizzes stay in daylight. Menus and HUD remain legible.
+- Permanent weather milestones: 25 restored elements triggers summer rain, 60 triggers autumn, 113 triggers cherry blossoms. Manual weather overrides remain available until the next milestone. Autumn has drifting leaves, seven randomly placed pumpkins that grow and glow at night, and two cosmetic cat scenes (candy trail/mouse and pumpkin hat).
+- Credits automatically open after seven active seconds at 118 restored elements, once per save; manually opening the credits also marks them shown. Replay resets progression as before.
+- Validation: Node syntax checks; inline Chromium smoke tests with simulated storage, state and time; sampled seasonal animations, milestone and hat persistence, headlight toggle, credits timing and five desktop viewport sizes. Full manual play and live deployment not tested. No GPU engine rewrite.
+
+V12.1 — Articulated Cargo Convoy (2026.12.03.12.1)
+
+- Trailers now follow their own front hitch and axle, with short spatial substeps and a 70-degree relative articulation limit for reversing. Up to three trailers retain their cargo artwork and paint.
+- Cab-based delivery, collision and depot checks, upgrade prices and existing save data are unchanged. Trailer angles are transient and reset on vehicle/mode changes.
+- Validation: Node syntax checks and inline Chromium tests passed for independent headings, exact hitch connections, reverse and max-speed driving, teleport resets, sweeper/quiz transitions, all three trailer counts and unchanged save structure. Full manual play and deployment not tested.
+
+V12 — Cargo Convoy (2026.12.03.12)
+
+- Unfinished Freight elements needing more than five trips at current truck capacity show red borders and trip counts. Manual selection, auto-select and new robot assignments share the weight gate; the independent hazard transport gate remains. The gate uses original full element weight. Five trips are permitted. Quizzes and already restored tiles are unaffected.
+- Bigger bed upgrades retain the 45% capacity increase and existing price curve. Four bed levels are followed by up to three compact hitched trailers. Each trailer increases capacity, shows its cargo and matches truck paint. Trailers are rigid visual attachments; driving, depot and unload checks still use the cab. Existing saves above level seven keep their capacity with three trailers and no further purchases.
+- Help and capacity training explain red locks; patch version advanced. Existing save key unchanged.
+- Validation: Node syntax and inline Chromium smoke tests passed (manual/robot/auto-select locks, five-trip threshold, unlocks after purchase, all three trailers, independent hazard gate, maximum capacity, legacy high-capacity saves and quiz isolation). Screenshots use controlled states; full manual driving and deployment not tested.
+
+V11 — Progression & Milestones (2026.12.03.11)
+
+- New saves begin with a manual Hydrogen delivery and a highlighted Click this arrow. After the first restored element, optional auto-selection unlocks (9); it picks the lightest available unfinished job not assigned to a robot. Default off; saved preference.
+- First natural muddy paws attack writes CAT. Subsequent attacks choose from the existing randomized patterns. Previewing via Cheats does not consume the first natural attack.
+- The 30 detached lanthanide/actinide tiles require the fictional Hazard Transport truck upgrade ($500, shortcut 8). It becomes purchasable after 20 restored main-table tiles. Manual jobs, auto-selection and robot assignments respect the lock; quizzes and already-completed tiles are unaffected.
+- Cleaning drones unlock at 59 restored tiles; existing owners retain access. Manual street sweeper and practice lessons are always available.
+- Once-per-save arrows at the hazard milestone and when cash exceeds $10,000, visible for 12 active gameplay seconds. Unlocks persist even if a cat damages a tile.
+- Intro narration ends with an exclamation mark rather than an ellipsis. Desktop sidebar compacted for the extra controls.
+- Browser smoke tests used inline HTML, simulated storage and controlled state rather than deployed or full manual gameplay.
+
+V10.2 — One-window layout (2026.12.03.10.2)
+
+- Reset game at the top left, Truck color in the top center, and credits in the header when earned. Reset retains its two-click confirmation.
+- Desktop board and panels fit the available viewport while preserving the board aspect ratio; smaller screens retain a stacked scrolling layout.
+- Chad's Chemistry SOS branding in header, board HUD, journal and credits; save keys unchanged.
+
+V10.1 — Workshop Streamline (2026.12.03.10.1)
+
+- Final tutorial lesson demonstrates only bigger bed, faster engine and delivery range. Existing robot, laser and cleaner lessons and actual game upgrades are unchanged.
+- No changes to rendering or performance settings.
+
+V10 — Weather Mischief (2026.12.03.10)
+- Six decorative weather scenes, previewable from Cheats; each weather alternates its two scenes. The snowman follows the snowball after 120 seconds of active gameplay, subject to encounter availability.
+- Robot Revenge now carries a spray bottle.
+- Added 42 logical pixels of board headroom; pointer coordinates and overlay positions adjusted.
+- Cheats moved to header; drones always clean automatically, old disabled preferences ignored; removed 8 toggle and redundant mouse hint.
+- Browser smoke tests: 826 sampled scene frames, weather switching and snow scheduling, board pointer mapping, drone purchase and old preference compatibility, robot training. Used inline HTML and simulated storage/time; full manual play and live deployment not tested.
+
+SEASONS & UPGRADE WORKSHOP — 2026.12.03.9
+
+- Muddy paws now use randomized arc-length routes: zigzag, circle, triangle or CAT lettering. New prints stay below the top HUD and above the depot. Legacy prints overlapping the upper HUD are discarded on access. Existing mud slowdown and cleaning rules remain unchanged.
+- Larger left-hand Freight controls, key labels, right-side Game modes and Weather panels. Responsive stacked layout on smaller displays.
+- Cosmetic clear, snowfall, rain and cherry blossom effects; selected weather persists separately from Freight saves and never changes driving physics.
+- Purchase shortcuts: 1 bed, 2 engine, 3 delivery range, 4 laser defense, 5 defense uptime, 6 delivery robot, 7 cleaning drone; 8 auto-clean toggle; B defense toggle. Shortcuts ignore held-key repeats, modal dialogs and quiz modes.
+- Freight Academy: practice purchase controls now live inside the board, with an animated cursor in the robot lesson. Stable Back / Retry / Skip / Next controls. Lesson 10 demonstrates all seven purchases using animated before/after game-canvas scenes and practice-only clicks or number keys (not standalone GIF files).
+- Validation: Node syntax checks and inline Chromium smoke tests covered 120 randomized mud routes, purchase shortcuts 1–8, all four weather choices, robot practice purchase, seven workshop demos and practice save isolation. Used mock local storage and simulated time; full manual gameplay and live deployment not tested.
+
 SOAP & LASER POLISH — 2026.12.02.8
 
 - Stationary defense rescues the robot immediately, then projects a dot at a randomly selected nearby spot. The cat watches for 0.65s, the dot approaches over 0.6s, and the cat follows a curved route until the 4.5s distraction ends. The cat flees in the direction of the lure. No changes to purchase prices, power duration, recharge, or the attack rotation. Successful rescues finish their animation even if the battery runs out.

@@ -9,58 +9,50 @@
 <body>
   <!-- title + help -->
   <header class="top">
-    <h1>&#x1F69A; Chad's Chemistry SOS</h1>
+    <div class="header-start">
+      <button class="btn reset-btn" id="br" type="button">Reset game</button>
+      <h1>⚗️ Chad's Chemistry SOS</h1>
+    </div>
+    <div class="header-middle"><button class="btn paint-btn" id="paintOpen" type="button" aria-haspopup="dialog"><span id="paintSwatch" class="paint-swatch" aria-hidden="true"></span> Truck color</button></div>
+    <div class="header-end">
     <button class="btn" id="ri">&#x1F3AC; Replay intro</button>
     <button class="btn" id="patchOpen" type="button">Patch notes</button>
     <button class="btn" id="trainingOpen" type="button">Training</button>
     <button class="btn" id="help">&#x2753; How to play</button>
+    <span id="cheatsCorner" hidden><button class="btn cheats-launch" id="cheatsOpen" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚠</span> Cheats <small id="cheatsState">Locked</small></button></span>
+<button class="btn credits-btn" id="creditsOpen" type="button" hidden aria-haspopup="dialog">⚗️ Credits</button>
+    </div>
   </header>
 
   <aside class="control-stack" aria-label="Game controls">
-  <!-- SECTION 1: Freight (cash + upgrades). Labels are filled in by ui() in js/game.js. -->
+  <!-- SECTION 1: Freight (cash + upgrades). Labels are filled in by ui() in js/core/game.js. -->
   <section class="panel" id="freight">
     <h2>Freight</h2>
     <div class="row freight-controls">
       <div class="cash chip"><small>Cash &middot; <span id="n">0</span> of 118 restored</small><strong id="m">$0</strong></div>
+      <button class="btn" id="autoSelect" data-key="9" type="button" aria-pressed="false"></button>
       <div class="freight-group-label">Truck upgrades</div>
-      <button class="btn" id="bc"></button>
-      <button class="btn" id="bs"></button>
-      <button class="btn" id="rangeUpgrade" type="button"></button>
+      <button class="btn" id="bc" data-key="1"></button>
+      <button class="btn" id="bs" data-key="2"></button>
+      <button class="btn" id="rangeUpgrade" data-key="3" type="button"></button>
+      <button class="btn" id="hazardUpgrade" data-key="8" type="button"></button>
       <div class="freight-group-label">Depot defense</div>
-      <button class="btn beam-btn" id="beamUpgrade" type="button"></button>
-      <button class="btn beam-btn" id="beamPower" type="button" hidden></button>
-      <button class="btn" id="beamDuration" type="button" hidden></button>
+      <button class="btn beam-btn" id="beamUpgrade" data-key="4" type="button"></button>
+      <button class="btn beam-btn" id="beamPower" data-key="B" type="button" hidden></button>
+      <button class="btn" id="beamDuration" data-key="5" type="button" hidden></button>
       <small id="beamHint" class="freight-mouse-hint" hidden></small>
       <div class="freight-group-label">Robot crew</div>
-      <button class="btn" id="bb"></button>
-      <span class="freight-mouse-hint" id="mouseHint">Left-click: truck · Right-click: robot</span>
+      <button class="btn" id="bb" data-key="6"></button>
       <div class="freight-group-label">Cleanup crew</div>
-      <button class="btn" id="cleanDroneBuy" type="button"></button>
-      <button class="btn" id="cleanDronePower" type="button" hidden></button>
-      <div class="freight-group-label">Garage &amp; save</div>
-      <button class="btn paint-btn" id="paintOpen" type="button" aria-haspopup="dialog"><span id="paintSwatch" class="paint-swatch" aria-hidden="true"></span> Truck color</button>
-      <button class="btn credits-btn" id="creditsOpen" type="button" hidden aria-haspopup="dialog">⚗️ Credits</button>
-      <button class="btn" id="br">Reset game</button>
+      <button class="btn" id="cleanDroneBuy" data-key="7" type="button"></button>
     </div>
     <p class="note" id="fnote" hidden>Freight upgrades are paused while you play a quiz. Switch back to Freight to keep earning.</p>
-  </section>
-
-  <!-- SECTION 2: Game modes (data-m is the mode number used by js/game.js) -->
-  <section class="panel">
-    <h2>Game modes</h2>
-    <nav class="row tabs" id="modes">
-      <button class="btn" data-m="0">Freight</button>
-      <button class="btn" data-m="1">Guess by weight</button>
-      <button class="btn" data-m="2">Diatomic seven</button>
-      <button class="btn" data-m="3">Ion charges</button>
-      <button class="btn" data-m="4">Element families</button>
-      <button class="btn primary" id="ul" hidden>Unload (Space)</button>
-    </nav>
   </section>
 
   </aside>
 
   <!-- The board. The Solution beaker sits on top of the empty corner left of the lanthanide / actinide rows. -->
+  <main class="board-slot" aria-label="Game board">
   <div class="stage">
     <canvas id="c" aria-label="Periodic table delivery game"></canvas>
     <button id="introSkip" type="button" hidden><span id="introSkipFill" aria-hidden="true"></span><svg class="skip-flask" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 16h10l2 4H5z" fill="#c98aff"/><circle cx="11" cy="13" r="1" fill="#e9ccff"/><circle cx="14" cy="17" r="1" fill="#fff"/></svg><strong id="introSkipLabel">Hold to skip · 1.5s</strong></button>
@@ -82,9 +74,30 @@
     </button>
   </div>
 
-  <footer id="cheatsCorner" class="cheats-corner" hidden>
-    <button class="btn cheats-launch" id="cheatsOpen" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚠</span> Cheats <small id="cheatsState">Locked</small></button>
-  </footer>
+  </main>
+
+  <aside class="right-stack" aria-label="Game modes and weather">
+  <!-- SECTION 2: Game modes (data-m is the mode number used by js/core/game.js) -->
+  <section class="panel">
+    <h2>Game modes</h2>
+    <nav class="row tabs" id="modes">
+      <button class="btn" data-m="0">Freight</button>
+      <button class="btn" data-m="1">Guess by weight</button>
+      <button class="btn" data-m="2">Diatomic seven</button>
+      <button class="btn" data-m="3">Ion charges</button>
+      <button class="btn" data-m="4">Element families</button>
+      <button class="btn primary" id="ul" hidden>Unload (Space)</button>
+    </nav>
+  </section>
+  <section class="panel weather-panel"><h2>Weather</h2><p class="weather-note">Seasons change as you restore elements. Choose any weather.</p><div id="weatherOptions" class="weather-options">
+    <button class="btn" data-weather="clear" type="button">☀ Clear</button>
+    <button class="btn" data-weather="snow" type="button">❄ Gentle snowfall</button>
+    <button class="btn" data-weather="rain" type="button">☂ Rain</button>
+    <button class="btn" data-weather="fall" type="button">🍂 Autumn</button>
+    <button class="btn" data-weather="blossom" type="button">🌸 Cherry blossoms</button>
+  </div><div class="season-controls"><small id="dayNightStatus">Day · automatic cycle</small><button class="btn" id="dayNightToggle" type="button" title="Cycle between automatic day/night, permanent day and permanent night">Cycle: Auto</button><button class="btn" id="headlightsToggle" type="button" aria-pressed="false">☾ Flashlight OFF · F</button><button class="btn" id="hardHat" type="button" hidden aria-pressed="false">Hard hat: OFF</button></div></section></aside>
+
+
   <dialog id="cheatsWarning" class="onboard-dialog" aria-labelledby="cheatsWarningTitle">
     <p class="onboard-kicker">OPTIONAL DEVELOPER TOOLS</p><h2 id="cheatsWarningTitle">Enable cheats?</h2>
     <p class="cheat-warning-copy">Warning clicking this will enable cheats, may ruin the game's fun</p>
@@ -99,13 +112,13 @@
       <button class="btn" id="bt">Test: finish all but one</button>
     </div><h3>Cat encounters</h3><div class="cheat-grid">
       <button class="btn cat-test" id="catTest1" type="button">1 · Guard</button><button class="btn cat-test" id="catTest2" type="button">2 · Sabotage</button><button class="btn cat-test" id="catTest3" type="button">3 · Goo spill</button><button class="btn cat-test" id="catTest4" type="button">4 · Robot ambush</button><button class="btn cat-test" id="catTest5" type="button">5 · Muddy paws</button><button class="btn cat-test" id="mouseTest" type="button">Preview mouse chase</button><button class="btn cat-test" id="chaseTest" type="button">Preview both chases</button>
-    </div><div class="onboard-actions"><button class="btn" id="cheatsDisable" type="button">Disable cheats</button><button class="btn primary" id="cheatsClose" type="button">Back to game</button></div>
+    </div><h3>Time &amp; lighting</h3><div class="cheat-grid"><button class="btn" id="cheatDay" type="button">Set Day</button><button class="btn" id="cheatNight" type="button">Set Night</button></div><h3>Weather scenes</h3><div class="cheat-grid" id="weatherTests"></div><div class="onboard-actions"><button class="btn" id="cheatsDisable" type="button">Disable cheats</button><button class="btn primary" id="cheatsClose" type="button">Back to game</button></div>
   </dialog>
 
   <!-- A persistent, scrollable collection of the exact facts earned in Freight. -->
   <dialog id="journalDialog" aria-labelledby="journalTitle">
     <header class="journal-header">
-      <div><p class="journal-kicker">PERIODIC FREIGHT · FIELD NOTES</p><h2 id="journalTitle">Element Journal</h2><p class="journal-subtitle">A collection of discoveries from your deliveries.</p></div>
+      <div><p class="journal-kicker">CHAD'S CHEMISTRY SOS · FIELD NOTES</p><h2 id="journalTitle">Element Journal</h2><p class="journal-subtitle">A collection of discoveries from your deliveries.</p></div>
       <button id="journalClose" class="journal-close" type="button" aria-label="Close Element Journal">&times;</button>
     </header>
     <div class="journal-toolbar">
@@ -139,7 +152,7 @@
   <dialog id="creditsDialog" aria-labelledby="creditsTitle">
     <div class="paint-heading"><h2 id="creditsTitle">Credits</h2><button class="btn paint-close" id="creditsClose" type="button" aria-label="Close credits">&times;</button></div>
     <canvas id="creditsScene" width="640" height="360" role="img" aria-label="A sad cartoon lab cat in a time-out cage beneath a Time out sign."></canvas>
-    <div class="credits-copy"><strong>Periodic Freight · Chemistry SOS</strong><p>118 elements restored. The lab is safe again!</p><p>Special thanks to the freight driver, the robot crew, and one very mischievous lab cat.</p></div>
+    <div class="credits-copy"><strong>Chad's Chemistry SOS</strong><p>118 elements restored. The lab is safe again!</p><p>Special thanks to the freight driver, the robot crew, and one very mischievous lab cat.</p></div>
     <p class="replay-note" id="replayNote">Play again starts a fresh Freight game. Your truck color is kept.</p>
     <div class="credits-actions"><button class="btn" id="creditsDone" type="button">Back to Freight</button><button class="btn primary" id="creditsReplay" type="button">Play again</button></div>
     <p id="escapeStatus" role="status" hidden></p>
@@ -150,19 +163,21 @@
     <h2>How to play</h2>
     <ul class="how">
       <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span>Drive the truck. Both sets of keys work.</span></li>
-      <li><span class="keys">&#x1F5B1;&#xFE0F; Click</span><span>Click a gray slot to take that element as your job.</span></li>
+      <li><span class="keys">&#x1F5B1;&#xFE0F; Click</span><span>Click an available gray slot to take that element as your job. Red outlines mean more than five truck trips: upgrade cargo capacity to unlock them.</span></li>
       <li><span class="keys">&#x1F4E6; Depot</span><span>Drive into the dashed DEPOT to load up, then get close to the glowing slot (inside the dashed ring) to unload.</span></li>
       <li><span class="keys"><kbd>Space</kbd></span><span>Quiz modes: park next to the slot you think is right and press Space (or Unload).</span></li>
       <li><span class="keys"><kbd>Esc</kbd></span><span>Drop an empty job so you can pick another one.</span></li>
       <li><span class="keys">&#x1F9EA; Solution</span><span>Stuck in a quiz? After 3 wrong drops in a round, the Solution beaker on the board lights up. Click it to see the right slot.</span></li>
       <li><span class="keys">&#x1F916; Robots</span><span>Buy a robot, then right-click an unfinished element to dispatch it. Right-click an assigned element again to recall its robots after they deliver any cargo. Shift + right-click adds another idle robot to the same job.</span></li>
       <li><span class="keys">🐈 Lab cat</span><span>Every 5 restored elements, the cat cycles through five different attacks: guarding, clawing, goo, robot ambush and muddy paws. Approach the guard normally; sneak behind the clawing cat at the green marker to save the element. The cat plays with a loaded robot for 3 seconds, then swats it away. Lost robots must be replaced; their cargo is available again. Goo slows the truck for 4 seconds after leaving it. Muddy tracks slow trucks and robots for 2 seconds after leaving them.</span></li>
+      <li><span class="keys"><kbd>F</kbd> Headlights</span><span>Use Cycle under Weather to choose Auto, Day or Night. Auto changes daylight to night during Freight. Press F to reveal nearby element labels with the flashlight. After 20 main-table elements, you can also toggle a cosmetic hard hat. Weather changes at 25, 60, 90 and 113 restored elements; you can choose a different weather at any time.</span></li>
       <li><span class="keys"><kbd>B</kbd> Laser beam</span><span>Buy the depot defense unit and press B to activate it. It automatically rescues captured robots anywhere on the Freight board while powered. Upgrade its uptime; it recharges while off.</span></li>
       <li><span class="keys">🧹 Cleanup bay</span><span>Finish carrying any cargo, park in the blue bay beside the depot and click it or press E to switch to a street sweeper. Drive across goo and muddy paw prints to clean them, then return to the bay to switch back. Robots keep working.</span></li>
-      <li><span class="keys">Cleaning drones</span><span>Buy separate drones to automatically clean goo and mud. Toggle auto-clean on or off; they return to the cleanup bay when idle.</span></li>
+      <li><span class="keys">Cleaning drones</span><span>Buy separate drones to automatically clean goo and mud. They automatically work whenever hazards appear and return to the cleanup bay when idle.</span></li>
       <li><span class="keys">📖 Element Journal</span><span>Open the book at the top right to review the fun facts you have unlocked by completing deliveries.</span></li>
-      <li><span class="keys">&#x1F4B0; Cash</span><span>Deliveries pay money. Buy a bigger bed, a faster engine, a larger delivery range and little robots. The dashed ring marks how far away the truck can unload.</span></li>
+      <li><span class="keys">&#x1F4B0; Cash</span><span>Deliveries pay money. Buy a bigger bed, a faster engine, a larger delivery range and little robots. After four bed upgrades, add up to three small cargo trailers using the same purchase button. The dashed ring marks how far away the truck can unload.</span></li>
     </ul>
+    <p>Purchase shortcuts: 1 Bigger bed · 2 Faster engine · 3 Delivery range · 4 Laser defense · 5 Defense uptime · 6 Delivery robot · 7 Cleaning drone · 8 Hazard transport · 9 Auto-select. B toggles defense. Auto-select unlocks after your first delivery; hazard transport after 20 main-table elements; cleaning drones after 59 restored elements. The manual sweeper is always available.</p>
     <button class="btn primary" id="tutOk">Let&rsquo;s roll!</button>
   </dialog>
 
@@ -173,7 +188,7 @@
     <button class="btn primary" id="patchDone" type="button">Continue</button>
   </dialog>
   <dialog id="trainingPrompt" class="onboard-dialog" aria-labelledby="trainingPromptTitle">
-    <p class="onboard-kicker">FREIGHT ACADEMY</p><h2 id="trainingPromptTitle">Ready to get behind the wheel?</h2>
+    <p class="onboard-kicker">CHEMISTRY SOS ACADEMY</p><h2 id="trainingPromptTitle">Ready to get behind the wheel?</h2>
     <p>Learn to drive, collect elements, understand cargo weight and send robots in a short practice course. Your real save stays unchanged.</p>
     <div class="onboard-actions"><button class="btn primary" id="trainingYes" type="button">Play tutorial</button><button class="btn" id="trainingNo" type="button">Skip tutorial</button></div>
   </dialog>
@@ -181,25 +196,49 @@
     <header class="training-header"><div><p class="onboard-kicker" id="trainingProgress"></p><h2 id="trainingTitle"></h2></div><button class="btn" id="trainingExit" type="button">Exit tutorial</button></header>
     <p id="trainingInstructions"></p>
     <div class="training-status" id="trainingStatus" aria-live="polite"></div>
+    <div class="training-board" id="trainingBoard">
     <canvas id="trainingCanvas" width="840" height="400" aria-label="Interactive truck training yard"></canvas>
+    <div id="trainingShop" hidden><span class="training-shop-label">PRACTICE SHOP</span><button class="btn" id="trainingBuy" type="button" hidden>Buy practice robot</button><div id="trainingUpgradeButtons" hidden></div></div>
+    <span id="trainingCursor" aria-hidden="true" hidden>➤</span>
+    </div>
     <div id="trainingWeight" hidden></div>
-    <p class="training-nav-hint">Enter / Space: next lesson (skips unfinished objectives) · Esc: exit confirmation</p>
-    <div class="onboard-actions"><button class="btn" id="trainingBack" type="button">Back</button><button class="btn" id="trainingReset" type="button">Retry lesson</button><button class="btn" id="trainingSkip" type="button">Skip lesson</button><button class="btn" id="trainingBuy" type="button" hidden>Buy practice robot</button><button class="btn primary" id="trainingNext" type="button" disabled>Next lesson</button></div>
+    <p class="training-nav-hint">Enter / Space: next or skip · Esc: exit</p>
+    <div class="onboard-actions"><button class="btn" id="trainingBack" type="button">Back</button><button class="btn" id="trainingReset" type="button">Retry lesson</button><button class="btn" id="trainingSkip" type="button">Skip lesson</button><button class="btn primary" id="trainingNext" type="button" disabled>Next lesson</button></div>
   </dialog>
 
-  <dialog id="trainingExitConfirm" class="onboard-dialog" aria-labelledby="trainingExitTitle"><h2 id="trainingExitTitle">Do you want to exit the tutorial?</h2><p>Your real game progress is unchanged. You can return to Freight Academy any time.</p><div class="onboard-actions"><button class="btn" id="trainingStay" type="button" autofocus>Keep training</button><button class="btn primary" id="trainingLeave" type="button">Exit tutorial</button></div></dialog>
+  <dialog id="trainingExitConfirm" class="onboard-dialog" aria-labelledby="trainingExitTitle"><h2 id="trainingExitTitle">Do you want to exit the tutorial?</h2><p>Your real game progress is unchanged. You can return to Chemistry SOS Academy any time.</p><div class="onboard-actions"><button class="btn" id="trainingStay" type="button" autofocus>Keep training</button><button class="btn primary" id="trainingLeave" type="button">Exit tutorial</button></div></dialog>
 
-  <!-- scripts share one global scope, so the order matters -->
-  <script src="js/game.js"></script>
-  <script src="js/intro.js"></script>
-  <script src="js/tutorial.js"></script>
-  <script src="js/paint.js"></script>
-  <script src="js/cat-events.js"></script>
-  <script src="js/journal.js"></script>
-  <script src="js/cleanup.js"></script>
-  <script src="js/extras.js"></script>
-  <script src="js/beam.js"></script>
-  <script src="js/clean-drones.js"></script>
-  <script src="js/main.js"></script>
+  <div id="progressHint" role="status" hidden></div>
+  <div id="nightHint" role="status" hidden>Press F for flashlight</div>
+  <!-- Classic scripts share one global scope. Preserve this explicit load order. -->
+  <!-- Core engine — state and rendering helpers -->
+  <script src="js/core/game.js"></script>
+  <!-- Shared character artwork and user interface -->
+  <script src="js/art/costumes.js"></script>
+  <script src="js/art/cat-art.js"></script>
+  <script src="js/ui/intro.js"></script>
+  <script src="js/ui/tutorial.js"></script>
+  <script src="js/ui/paint.js"></script>
+  <!-- Gameplay systems and existing encounter hooks -->
+  <script src="js/gameplay/cat-events.js"></script>
+  <script src="js/ui/journal.js"></script>
+  <script src="js/gameplay/cleanup.js"></script>
+  <script src="js/events/extras.js"></script>
+  <script src="js/gameplay/beam.js"></script>
+  <script src="js/gameplay/clean-drones.js"></script>
+  <!-- Seasonal weather and scene scheduling -->
+  <script src="js/weather/weather.js"></script>
+  <script src="js/events/weather-scheduler.js"></script>
+  <script src="js/events/weather-events.js"></script>
+  <!-- Progression and seasonal decorations -->
+  <script src="js/gameplay/progression.js"></script>
+  <script src="js/weather/seasons.js"></script>
+  <script src="js/art/autumn-art.js"></script>
+  <script src="js/events/holiday-events.js"></script>
+  <!-- Cheat previews and final boot (must be last) -->
+  <script src="js/ui/weather-previews.js"></script>
+  <script src="js/events/night-events.js"></script>
+  <script src="js/weather/night-lighting.js"></script>
+  <script src="js/core/main.js"></script>
 </body>
 </html>
