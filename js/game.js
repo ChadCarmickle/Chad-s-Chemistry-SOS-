@@ -1,5 +1,5 @@
 /* ===========================================================================
- * game.js - Periodic Freight: game logic, drawing and quiz modes.
+ * game.js - Chad's Chemistry SOS: game logic, drawing and quiz modes.
  * Plain script (no build step). Load order: game.js, intro.js, tutorial.js, main.js.
  * ======================================================================== */
 
@@ -99,7 +99,7 @@ const CL = [
 // S is the saved game. m = cash, cap / spd / nb = truck-bed, engine and robot upgrade levels,
 // done[z] = element z delivered, rem[z] = weight still to deliver (it starts at the atomic weight).
 // Quiz modes swap in a blank copy (see setMode), so a quiz can never touch your save.
-let S = { m: 0, cap: 0, spd: 0, nb: 0, done: [], rem: WT.slice() };
+let S = { m: 0, cap: 0, spd: 0, nb: 0, range: 0, done: [], rem: WT.slice() };
 try {
   const o = JSON.parse(localStorage.getItem("pf1"));
   if (o && o.rem && o.rem.length == 119) S = o;
@@ -133,7 +133,12 @@ const T = { x: 130, y: 545, a: 0, v: 0 },
 // ---------- TUNING KNOBS (change these numbers to rebalance the game) ----------
 const MAX_PARTICLES = 160;
 const SPEED = 1.35; // overall pace: multiplies truck and robot driving speed
-const DROP_R = 70; // px: how close to a slot's centre the truck may be to unload there (~1.5 tiles)
+const DROP_R = 70; // fixed quiz proximity, independent of Freight upgrades
+const DELIVERY_RADII = [32, 50, 75, 105, 140, 180];
+const DELIVERY_PRICES = [25, 50, 100, 200, 400];
+const rangeLevel = () => Number.isInteger(S.range) ? Math.max(0, Math.min(DELIVERY_RADII.length - 1, S.range)) : 0;
+const deliveryRadius = () => DELIVERY_RADII[rangeLevel()];
+let rangePreview = 0, depotReloadDelay = 0;
 const FAILS_FOR_SOLUTION = 3; // wrong drops in one quiz round before the Solution button unlocks
 let moved = false; // becomes true when the truck first moves (hides the "how to drive" bubble)
 // Early-game payout multiplier: the first deliveries pay a lot so upgrades arrive quickly, then it tapers off.
@@ -148,14 +153,16 @@ const cap = () => 5 * 1.45 ** S.cap,
   cc = () => Math.round(15 * 1.7 ** S.cap),
   sc = () => Math.round(25 * 1.8 ** S.spd);
 if (!S.nb) S.nb = 0;
-if (!Number.isInteger(S.catMilestone)) S.catMilestone = Math.floor(S.done.filter(Boolean).length / 10);
+S.range = rangeLevel();
+// Migrate old ten-element milestones without retroactively queuing attacks.
+const CAT_INTERVAL = 5;
+if (!Number.isInteger(S.catRestoreCount)) S.catRestoreCount = S.done.filter(Boolean).length;
+if (!Number.isInteger(S.catPending) || S.catPending < 0) S.catPending = 0;
 // ---------- ROBOTS AND GLOBAL FLAGS ----------
-// bmode: 1 = a canvas click sends a robot. win: win-animation state. Q: quiz state (null in Freight).
 // DL = per-tile delay of the top-to-bottom win wave; ORD = tiles in that order; WORD = by weight.
-// bmode = 1 while a canvas click should send a robot.   win = win-animation state (null until you finish).
+// win = win-animation state (null until you finish).
 // Q = quiz state (null in Freight).   MAIN = the real game state while a quiz borrows S.
-let bmode = 0,
-  win = null,
+let win = null,
   Q = null,
   MAIN = S;
 // DL[z] = seconds after the win animation starts that element z jumps: 0.4 s per table row plus
@@ -192,25 +199,18 @@ for (let i = 0; i < S.nb; i++) addBot();
 function avail(z) {
   return S.rem[z] - (order == z ? load : 0) - B.reduce((s, b) => s + (b.z == z ? b.l : 0), 0);
 }
-// Robot mode click: send an idle robot to slot z, or recall the robots working it.
-// Robot-mode click. 1) Prefer an idle robot. 2) With none idle, recall every robot working on z:
-// empty ones stop at once, loaded ones set r = 1 and stop after they unload.
-function assign(z) {
-  const b = B.find((b) => !b.z);
-  if (b) {
-    b.z = z;
+// Right-click an assigned tile to recall its crew; otherwise dispatch an idle robot.
+function assign(z, addAnother = false) {
+  const assigned = B.filter(b => b.z === z);
+  if (assigned.length && !addAnother) {
+    assigned.forEach(b => { if (b.l) b.r = 1; else { b.z = 0; b.r = 0; } });
+    msg = "Robots recalled (loaded robots finish their trip)."; msgT = 3;
     return;
   }
-  const m = B.filter((b) => b.z == z);
-  if (m.length)
-    m.forEach((b) => {
-      if (b.l) b.r = 1;
-      else b.z = 0;
-    });
-  else {
-    msg = "No idle robots";
-    msgT = 2.5;
-  }
+  const b = B.find(b => !b.z);
+  if (b) { b.z = z; b.r = 0; msg = "Robot dispatched to " + SY[z]; }
+  else msg = S.nb ? "No idle robots" : "Buy a robot first";
+  msgT = 2.5;
 }
 // Robot AI: go to the depot, load, drive to the slot, unload, repeat.
 // Each robot is a tiny state machine driven by two facts, "assigned?" (b.z) and "loaded?" (b.l):
@@ -218,6 +218,8 @@ function assign(z) {
 // Loaded robots slow down by up to 30%, like the truck. Arrival means "within 4 px".
 function botsUpd(dt) {
   B.forEach((b) => {
+    const mudFactor=botMudFactor(b,dt);
+    if (catHoldsRobot(b)) return;
     if (b.stun > 0) {
       b.stun -= dt;
       if (b.knock) {
@@ -240,7 +242,7 @@ function botsUpd(dt) {
     const dx = tx - b.x,
       dy = ty - b.y,
       d = Math.hypot(dx, dy),
-      st = Math.min(d, botSp() * (1 - (0.3 * b.l) / botCap()) * dt);
+      st = Math.min(d, botSp() * (1 - (0.3 * b.l) / botCap()) * mudFactor * dt);
     if (d > 0.5) {
       b.x += (dx / d) * st;
       b.y += (dy / d) * st;
@@ -396,6 +398,9 @@ const at = (x, y) => {
 // Q.N = rounds in the session; Q.cats = shuffled family order for the families mode.
 function setMode(m) {
   clearCatEvent();
+  resetBeam();
+  resetTricksterChase();
+  rangePreview = depotReloadDelay = 0;
   resetCleanupVehicle();
   INTRO = null;
   if (!Q) MAIN = S;
@@ -416,7 +421,7 @@ function setMode(m) {
     S = MAIN;
     Q = null;
   } else {
-    S = { m: 0, cap: 0, spd: 0, nb: 0, done: [], rem: WT.slice() };
+    S = { m: 0, cap: 0, spd: 0, nb: 0, range: 0, done: [], rem: WT.slice() };
     Q = {
       m,
       n: 0,
@@ -859,22 +864,24 @@ function factCard() {
   wrap(f.txt, x + 82, y + 42, w - 94, 16);
   g.restore();
 }
-// Draw one robot (teal box; shows cargo colour when loaded).
-// Teal rounded box: two "eyes" when idle, a square in the cargo's family colour when loaded.
+// Tiny atom-shaped delivery robots with a dangling element tile on a hook.
 function drawBot(b) {
-  g.save();
-  g.translate(b.x, b.y);
-  g.fillStyle = "#4fd1c5";
-  g.beginPath();
-  g.roundRect(-8, -8, 16, 16, 4);
-  g.fill();
-  if (b.l) {
-    g.fillStyle = CL[CAT[b.z]];
-    g.fillRect(-5, -5, 10, 10);
-  } else {
-    g.fillStyle = "#10131a";
-    g.fillRect(-4, -3, 3, 3);
-    g.fillRect(1, -3, 3, 3);
+  g.save(); g.translate(b.x,b.y);
+  const color=b.l?CL[CAT[b.z]]:'#68e7dc';
+  g.lineWidth=1.15; g.strokeStyle='#a3d9ee';
+  for(let i=0;i<3;i++){
+    g.save();g.rotate(i*Math.PI/3);g.beginPath();g.ellipse(0,0,8,3.2,0,0,TAU);g.stroke();
+    g.fillStyle='#c9f5ff';g.beginPath();g.arc(i===1?-7:7,0,1.5,0,TAU);g.fill();g.restore();
+  }
+  g.fillStyle=color;g.beginPath();g.arc(0,0,3.3,0,TAU);g.fill();
+  g.strokeStyle='#ecfaff';g.lineWidth=.65;g.stroke();
+  // The atom carries its cargo on a little dangling hook, not inside its nucleus.
+  if (b.l && b.z) {
+    const sway=Math.sin(performance.now()/170+(b.x+b.y)*.035)*1.4;
+    g.strokeStyle='#c7d3df';g.lineWidth=1;g.beginPath();g.moveTo(0,7);g.quadraticCurveTo(sway-3,11,sway,13);g.lineTo(sway+2,11);g.stroke();
+    g.fillStyle=CL[CAT[b.z]];g.strokeStyle='#e6edf5';g.lineWidth=.7;
+    g.beginPath();g.roundRect(sway-6,13,12,12,2);g.fill();g.stroke();
+    g.fillStyle='#10151b';g.font='bold 7px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(SY[b.z],sway,19);
   }
   g.restore();
 }
@@ -889,14 +896,19 @@ function ui() {
   $("bc").disabled = S.m < cc();
   $("bs").textContent = S.spd >= 8 ? "Engine maxed" : "Faster engine · $" + sc();
   $("bs").disabled = S.spd >= 8 || S.m < sc();
+  const rl = rangeLevel(), maxRange = rl === DELIVERY_RADII.length - 1;
+  $("rangeUpgrade").textContent = maxRange ? `Delivery range max · ${deliveryRadius()} px` : `Delivery range ${deliveryRadius()} → ${DELIVERY_RADII[rl+1]} px · $${DELIVERY_PRICES[rl]}`;
+  $("rangeUpgrade").disabled = !!Q || maxRange || S.m < DELIVERY_PRICES[rl];
+  $("rangeUpgrade").title = 'Increase the distance from an element at which your truck can unload.';
+  updateBeamUI();
   $("bb").textContent = S.nb >= 12 ? "Robots maxed" : "Buy robot (" + S.nb + ") · $" + botCost();
   $("bb").disabled = S.nb >= 12 || S.m < botCost();
-  if (!S.nb) bmode = 0;
-  $("bm").textContent = "Click sends: " + (bmode ? "robot" : "truck");
-  $("bm").disabled = !S.nb;
+  $("mouseHint").hidden = !!Q;
+  $("cheatsCorner").hidden = !!Q || !!INTRO;
+  document.querySelectorAll(".freight-group-label").forEach(el => el.hidden = !!Q);
   document.querySelectorAll("[data-m]").forEach((b) => b.classList.toggle("on", +b.dataset.m == (Q ? Q.m : 0)));
   $("creditsOpen").hidden = !!Q || nDone !== 118;
-  ["bc", "bs", "bb", "bm", "bt", "br", "cheatCash", "catTest1", "catTest2", "catTest3"].forEach((i) => ($(i).hidden = !!Q));
+  ["bc", "bs", "rangeUpgrade", "bb", "bt", "br", "cheatCash", "catTest1", "catTest2", "catTest3", "catTest4"].forEach((i) => ($(i).hidden = !!Q));
   $("ul").hidden = !Q;
   document.querySelector(".cash").hidden = !!Q;
   // Solution button: quiz modes only; unlocks after FAILS_FOR_SOLUTION wrong drops in the current round.
@@ -918,18 +930,16 @@ $("bb").onclick = () => {
     ui();
   }
 };
-$("bm").onclick = () => {
-  bmode ^= 1;
-  ui();
-};
 $("cheatCash").onclick = () => {
-  if (Q) return;
+  if (!canUseCheats()) return;
   S.m += 1000;
   save(); ui();
   msg = "Cheat: +$1,000"; msgT = 2.5;
 };
 $("bt").onclick = () => {
-  clearCatEvent(); S.catPending = 0; S.catMilestone = 11;
+  if (!canUseCheats()) return;
+  closeModal($("cheatsMenu"));
+  clearCatEvent(); S.catPending = 0; S.catRestoreCount = 117; S.catBag = []; S.catLast = 0;
   for (let z = 2; z <= 118; z++) {
     S.done[z] = 1;
     S.rem[z] = 0;
@@ -971,6 +981,14 @@ $("bc").onclick = () => {
     ui();
   }
 };
+$("rangeUpgrade").onclick = () => {
+  const rl = rangeLevel();
+  if (Q || INTRO || rl >= DELIVERY_PRICES.length || S.m < DELIVERY_PRICES[rl]) return;
+  S.m -= DELIVERY_PRICES[rl]; S.range = rl + 1;
+  rangePreview = 3;
+  msg = `Delivery range upgraded to ${deliveryRadius()} px!`; msgT = 3;
+  save(); ui();
+};
 $("bs").onclick = () => {
   if (S.spd < 8 && S.m >= sc()) {
     S.m -= sc();
@@ -986,11 +1004,12 @@ $("bs").onclick = () => {
 // Space / Enter advance the intro, Space unloads in quiz modes, arrow keys never scroll the page.
 addEventListener("keydown", (e) => {
   // Form controls and modal dialogs own their keyboard input, not the truck.
-  if ($("paintDialog").open || $("creditsDialog").open || $("journalDialog").open || $("tut").open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) return;
+  if (onboardingOpen() || $("paintDialog").open || $("creditsDialog").open || $("journalDialog").open || $("tut").open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) return;
   if (INTRO) {
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) introNext(); }
     return;
   }
+  if (e.key.toLowerCase() === "b" && !e.repeat && !Q) { e.preventDefault(); toggleBeam(); return; }
   K[e.key.toLowerCase()] = 1;
   if (e.key.startsWith("Arrow") || e.key == " ") e.preventDefault();
   if (e.key.toLowerCase() === "e" && !e.repeat && !Q) swapCleanupVehicle();
@@ -1004,22 +1023,24 @@ $("sol").onclick = () => {
   if (Q && Q.r && Q.r.miss >= FAILS_FOR_SOLUTION) Q.r.reveal = true;
 };
 cv.addEventListener("pointerdown", (e) => {
+  if (onboardingOpen() || (e.button !== 0 && e.button !== 2)) return;
   const b = cv.getBoundingClientRect(),
     x = ((e.clientX - b.left) * W) / b.width,
     y = ((e.clientY - b.top) * H) / b.height;
   if (INTRO) {
+    if (e.button !== 0) return;
     const titleButton = INTRO.title && x >= 250 && x <= 590 && y >= 389 && y <= 451;
-    const finalDialog = !INTRO.title && x >= 120 && x <= 720 && y >= 340 && y <= 490;
+    const finalDialog = !INTRO.title && x >= 94 && x <= 746 && y >= 286 && y <= 500;
     if (titleButton || finalDialog) introNext();
     return;
   }
-  if (!Q && inCleanupBay(x,y)) { swapCleanupVehicle(); return; }
+  if (e.button === 0 && !Q && inCleanupBay(x,y)) { swapCleanupVehicle(); return; }
   for (let z = 1; z <= 118; z++) {
     const [c, r] = P[z],
       tx = X0 + c * C,
       ty = Y0 + r * C;
     if (x >= tx && x < tx + C && y >= ty && y < ty + C && !S.done[z] && !Q) {
-      if (bmode) assign(z);
+      if (e.button === 2) assign(z, e.shiftKey);
       else if (isSweeper()) { msg = "Return to the bay for the freight truck."; msgT = 3; }
       else if (!load) order = order == z ? 0 : z;
       else {
@@ -1030,6 +1051,8 @@ cv.addEventListener("pointerdown", (e) => {
     }
   }
 });
+
+cv.addEventListener("contextmenu", e => e.preventDefault());
 
 // Spawn n coloured sparks at (x, y) that fly out at up to sp pixels per second.
 // ---------- EFFECTS AND DELIVERY ----------
@@ -1046,6 +1069,7 @@ function burst(x, y, n, col, sp) {
 function deliver() {
   const l = load;
   load = 0;
+  depotReloadDelay = .65; // paced depot-overlap deliveries, never dozens of payouts per second
   credit(order, l);
 }
 // Pay for l units delivered to element z. When nothing is left the element is
@@ -1067,9 +1091,9 @@ function credit(z, l) {
     S.rem[z] = 0;
     const newlyDone = !S.done[z];
     S.done[z] = 1;
-    if (!Q && newlyDone && Math.floor((nDone + 1) / 10) > (S.catMilestone || 0)) {
-      S.catMilestone = Math.floor((nDone + 1) / 10);
-      S.catPending = (S.catPending || 0) + 1;
+    if (!Q && newlyDone) {
+      S.catRestoreCount = (S.catRestoreCount || 0) + 1;
+      if (S.catRestoreCount % CAT_INTERVAL === 0) S.catPending = (S.catPending || 0) + 1;
     }
     const b = Math.round((WT[z] * 2 + 10) * boost);
     S.m += b;
@@ -1087,24 +1111,30 @@ function credit(z, l) {
 // ---------- PER-FRAME UPDATE ----------
 // Work order each frame: intro (returns early) -> truck driving -> robots -> quiz -> depot loading ->
 // slot unloading -> snap-animation clocks -> particles -> floating text -> win trigger.
+// Shared driving physics for the real game and the isolated training yard.
+function driveVehicle(vehicle, keys, dt, maxSpeed, width, height, blocked = null) {
+  const f = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+  const steer = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
+  const target = f * (f > 0 ? maxSpeed : maxSpeed * .5);
+  vehicle.v += (target - vehicle.v) * Math.min(1, 6 * dt);
+  vehicle.a += steer * 3.4 * dt * Math.max(-1, Math.min(1, vehicle.v / 70));
+  const x = Math.max(14, Math.min(width - 14, vehicle.x + Math.cos(vehicle.a) * vehicle.v * dt));
+  const y = Math.max(14, Math.min(height - 14, vehicle.y + Math.sin(vehicle.a) * vehicle.v * dt));
+  if (!blocked || !blocked(x, y)) { vehicle.x = x; vehicle.y = y; }
+  else vehicle.v = 0;
+}
 function upd(dt) {
-  if ($("paintDialog").open || $("creditsDialog").open || $("journalDialog").open || $("tut").open) return; // do not advance deliveries or quiz timers during customization
+  if (onboardingOpen() || $("paintDialog").open || $("creditsDialog").open || $("journalDialog").open || $("tut").open) return; // do not advance deliveries or quiz timers during customization
   if (INTRO) {
     introUpd(dt);
     return;
   }
-  // Steering input: f = forward(+1) / back(-1), t = right(+1) / left(-1). WASD and the arrow keys both work.
-  const f = (held("arrowup", "w") ? 1 : 0) - (held("arrowdown", "s") ? 1 : 0),
-    t = (held("arrowright", "d") ? 1 : 0) - (held("arrowleft", "a") ? 1 : 0);
-  const mx = spd() * (1 - (0.45 * load) / cap()) * cleanupSpeedFactor(),
-    tv = f * (f > 0 ? mx : mx * 0.5);
-  T.v += (tv - T.v) * Math.min(1, 6 * dt); // acceleration
-  T.a += t * 3.4 * dt * Math.max(-1, Math.min(1, T.v / 70));
-  T.x = Math.max(14, Math.min(W - 14, T.x + Math.cos(T.a) * T.v * dt));
-  T.y = Math.max(14, Math.min(H - 14, T.y + Math.sin(T.a) * T.v * dt));
+  driveVehicle(T, K, dt, spd() * (1 - (0.45 * load) / cap()) * cleanupSpeedFactor(), W, H);
   if (Math.abs(T.v) > 8) moved = true;
   msgT -= dt;
-  if (!Q) { catEventUpdate(dt); cleanupUpdate(dt); botsUpd(dt); }
+  rangePreview = Math.max(0, rangePreview - dt);
+  depotReloadDelay = Math.max(0, depotReloadDelay - dt);
+  if (!Q) { updateDefense(dt); catEventUpdate(dt); updateTricksterChase(dt); cleanupUpdate(dt); updateCleaningDrones(dt); botsUpd(dt); }
   if (Q) qUpd(dt);
   if (FACT) {
     FACT.t += dt;
@@ -1125,17 +1155,17 @@ function upd(dt) {
       win.n = 0;
     }
   }
-  if (!isSweeper() && order && !load && T.x < X0 + 250 && T.y > 490) {
+  if (!Q && !isSweeper() && order && !load && depotReloadDelay <= 0 && T.x < X0 + 250 && T.y > 490) {
     const a = Math.min(avail(order), cap());
     if (a > 1e-6) {
       load = a;
       burst(T.x, T.y, 10, "#e8a317", 90);
     }
   }
-  // Unload as soon as the truck is within DROP_R of the target slot's centre; no need to land exactly on it.
-  if (load) {
+  // Freight unload radius scales with the saved truck upgrade; quiz proximity is unchanged.
+  if (!Q && load && order) {
     const [c, r] = P[order];
-    if (Math.hypot(T.x - (X0 + c * C + C / 2), T.y - (Y0 + r * C + C / 2)) < DROP_R) deliver();
+    if (Math.hypot(T.x - (X0 + c * C + C / 2), T.y - (Y0 + r * C + C / 2)) <= deliveryRadius()) deliver();
   }
   AN.forEach((a) => {
     a.t += dt;
@@ -1393,18 +1423,18 @@ function hud() {
   g.font = "13px system-ui,sans-serif";
   let l1, l2;
   if (isSweeper()) {
-    l1 = "Street sweeper · " + gooPuddles().length + " spill(s) remaining";
-    l2 = "Drive over goo to clean it. Return to bay to swap back.";
+    l1 = "Sweeper · " + gooPuddles().length + " spills · " + mudPrints().length + " muddy prints";
+    l2 = "Sweep goo and mud. Return to bay to swap back.";
   } else if (nDone == 118) {
     l1 = "The table is whole again!";
     l2 = "Every element delivered. Credits unlocked!";
   } else if (order) {
     const r = S.rem[order];
     l1 = "Hauling " + SY[order] + " · " + r.toFixed(1) + " u left · about " + Math.ceil(r / cap()) + " trips";
-    l2 = load ? "Drive onto the glowing slot to unload." : "Drive back to the depot to load up.";
+    l2 = load ? "Enter the glowing delivery ring to unload." : "Drive back to the depot to load up.";
   } else {
-    l1 = "Click any gray element to take the job.";
-    l2 = "Arrows or WASD to drive · Esc drops an empty job";
+    l1 = "Left-click any gray element to take the job.";
+    l2 = "WASD to drive · Delivery range: " + deliveryRadius() + " px";
   }
   g.fillText(l1, x + 16, y + 56);
   g.fillText(l2, x + 16, y + 76);
@@ -1415,7 +1445,7 @@ function hud() {
   g.fillRect(x + 16, y + 88, (bw * load) / cap(), 12);
   g.fillStyle = "#8b929c";
   g.font = "11px system-ui,sans-serif";
-  g.fillText(isSweeper() ? "CLEANUP MODE" : gooSlow > 0 ? "SLOWED · " + Math.ceil(gooSlow) + "s" : "Cargo " + load.toFixed(1) + " / " + cap().toFixed(1) + " u", x + 16, y + 116);
+  g.fillText(isSweeper() ? "CLEANUP MODE" : Math.max(gooSlow,mudSlow) > 0 ? "SLOWED · " + Math.ceil(Math.max(gooSlow,mudSlow)) + "s" : "Cargo " + load.toFixed(1) + " / " + cap().toFixed(1) + " u", x + 16, y + 116);
   if (msgT > 0) {
     g.fillStyle = "#ff8a65";
     g.textAlign = "right";
@@ -1464,9 +1494,12 @@ function drawAnim(a) {
 // cab, wheels, tail lights and head lights.
 function truck() {
   if (isSweeper()) { drawSweeper(); return; }
+  drawFreightTruck(T, load, order, cap(), !!(Q && Q.car));
+}
+function drawFreightTruck(vehicle, cargo, element, capacity, quizCargo = false) {
   g.save();
-  g.translate(T.x, T.y);
-  g.rotate(T.a);
+  g.translate(vehicle.x, vehicle.y);
+  g.rotate(vehicle.a);
   g.scale(0.8, 0.8);
   g.shadowColor = "rgba(0,0,0,.5)";
   g.shadowBlur = 8;
@@ -1475,11 +1508,11 @@ function truck() {
   g.shadowBlur = 0;
   g.fillStyle = "#14171c";
   g.fillRect(-32, -9, 32, 18);
-  if (load) {
-    g.fillStyle = CL[CAT[order]];
-    g.fillRect(-32, -9, (32 * load) / cap(), 18);
+  if (cargo) {
+    g.fillStyle = CL[CAT[element]];
+    g.fillRect(-32, -9, (32 * cargo) / capacity, 18);
   }
-  if (Q && Q.car) {
+  if (quizCargo) {
     g.fillStyle = "#4fd1c5";
     g.fillRect(-32, -9, 32, 18);
   }
@@ -1507,17 +1540,23 @@ function truck() {
   g.restore();
 }
 
-// While carrying cargo, show the unload zone: a pulsing dashed ring of radius DROP_R around the target slot.
+// Target ring exactly matches the Freight delivery check, even before loading.
 function drawDropZone(t) {
-  if (!load || !order) return;
-  const [c, r] = P[order];
-  g.strokeStyle = "rgba(255,211,77," + (0.35 + 0.25 * Math.sin(t * 6)) + ")";
-  g.lineWidth = 3;
-  g.setLineDash([8, 6]);
-  g.beginPath();
-  g.arc(X0 + c * C + C / 2, Y0 + r * C + C / 2, DROP_R, 0, TAU);
-  g.stroke();
-  g.setLineDash([]);
+  if (Q || isSweeper()) return;
+  const radius = deliveryRadius();
+  g.save();
+  if (order) {
+    const [c,r] = P[order], x = X0 + c*C + C/2, y = Y0 + r*C + C/2;
+    g.beginPath(); g.arc(x,y,radius,0,TAU);
+    g.fillStyle = load ? 'rgba(255,211,77,.075)' : 'rgba(255,211,77,.035)'; g.fill();
+    g.strokeStyle = `rgba(255,211,77,${load ? .65 + .2*Math.sin(t*6) : .38})`;
+    g.lineWidth = 2; g.setLineDash([8,6]); g.stroke();
+  }
+  if (rangePreview > 0) {
+    g.beginPath(); g.arc(T.x,T.y,radius,0,TAU); g.setLineDash([4,5]);
+    g.strokeStyle = 'rgba(102,225,205,'+Math.min(.8,rangePreview)+')'; g.lineWidth=2; g.stroke();
+  }
+  g.restore();
 }
 
 // After the Solution button is pressed: a pulsing green frame and a bobbing arrow on every correct, still-empty slot.
@@ -1585,7 +1624,7 @@ function draw(t) {
   if (INTRO) return introDraw(t);
   for (let z = 1; z <= 118; z++) slot(z, t);
   winFx();
-  if (!Q) { drawGoo(t); drawCatTarget(t); }
+  if (!Q) { drawGoo(t); drawMud(); drawWashEffects(); drawCatTarget(t); }
   drawDropZone(t);
   drawSolution(t);
   depot(t);
@@ -1595,9 +1634,10 @@ function draw(t) {
   qHint();
   factCard();
   AN.forEach(drawAnim);
-  (Q ? [] : B).forEach(drawBot);
-  if (!Q) drawCatEvent(t);
+  (Q ? [] : B).filter(b=>!catPlaysWithRobot(b)).forEach(drawBot);
+  if (!Q) { drawCatEvent(t); drawTricksterChase(t); }
   truck();
+  if (!Q) { drawDefense(t); drawCleaningDrones(t); }
   if (!catEvent) drawControlsHint(t);
   PT.forEach((p) => {
     g.globalAlpha = Math.max(0, p.l);

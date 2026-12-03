@@ -1,0 +1,7 @@
+
+
+Syntax to push changes. 
+
+git add -A
+git commit -m "Description of changes"
+git push

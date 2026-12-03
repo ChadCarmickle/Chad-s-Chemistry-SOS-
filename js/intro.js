@@ -14,6 +14,13 @@ const T_BOOM = 7.2; // seconds until the explosion (a longer, slower build-up)
 const T_READY = 10.2; // seconds until the atom dialog appears
 const GROUND = 572; // y of the bench surface Chad and the flasks stand on
 const CAT_X = 276; // where Chad lands and stands
+// One story variant per opening. The fourth is explicitly fictional, not a chemistry claim.
+const INTRO_REACTIONS = [
+  {label:'POTASSIUM HYDROXIDE', detail:'The reaction formed potassium hydroxide!', tag:'REACTION PRODUCT'},
+  {label:'HYDROGEN GAS', detail:'Hydrogen gas was released and ignited!', tag:'FLAMMABLE GAS'},
+  {label:'EXOTHERMIC REACTION', detail:'A burst of heat scattered the periodic table!', tag:'HEAT RELEASE'},
+  {label:'COULOMB-STYLE BLAST', detail:'In our sci-fi story, an atomic shockwave scattered the elements!', tag:'FICTIONAL GAME EFFECT'}
+];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => u * u * (3 - 2 * u); // smoothstep 0..1
 
@@ -22,9 +29,13 @@ const ease = (u) => u * u * (3 - 2 * u); // smoothstep 0..1
 // drop down onto the bench (35%). d = how long the shockwave needs to reach it from the beaker (about 1000 px/s).
 function startIntro(skip) {
   clearCatEvent();
+  resetBeam();
+  resetTricksterChase();
+  rangePreview = depotReloadDelay = 0;
   resetCleanupVehicle();
   Object.keys(K).forEach(k => K[k] = 0);
   lockIntroControls(true);
+  resetIntroHold();
   buildIntroAtlas();
   const pcs = [];
   for (let z = 1; z <= 118; z++) {
@@ -49,7 +60,7 @@ function startIntro(skip) {
     pcs[z] = p;
   }
   // t = cutscene clock, tt = always-running clock (pulsing UI), title = waiting for the first click
-  INTRO = { t: 0, tt: 0, title: skip ? 0 : 1, hit: 0, land: 0, go: 0, g: 0, pcs };
+  INTRO = { t: 0, tt: 0, title: skip ? 0 : 1, hit: 0, land: 0, go: 0, g: 0, pcs, reaction: rnd(INTRO_REACTIONS) };
   order = 0;
   load = 0;
   win = null;
@@ -64,17 +75,32 @@ function lockIntroControls(locked) {
   document.querySelectorAll('.top, .panel').forEach(el => { el.inert = locked; });
   document.body.classList.toggle('intro-locked', locked);
   $('journalOpen').hidden = locked;
+  $('introSkip').hidden = !locked;
+  $('cheatsCorner').hidden = locked || !!Q;
+  if (!locked) resetIntroHold();
 }
 function introNext() {
   const I = INTRO;
   if (!I || I.go) return;
   if (I.title) { I.title = 0; return; }
-  // No skip: the complete cutscene and its final fade-in must finish first.
+  // Ordinary clicks cannot skip the cinematic; the hold button can.
   if (I.t < T_READY + .5) return;
   I.go = 1;
   I.g = 0;
   Object.keys(K).forEach(k => K[k] = 0);
   Object.assign(T, { x: 130, y: 545, a: 0, v: 0 });
+}
+
+// Both the normal fade and the deliberate 1.5-second skip reach this path.
+function finishIntro() {
+  if (!INTRO) return;
+  INTRO = null;
+  PT.length = 0; FL.length = 0; shake = 0;
+  Object.keys(K).forEach(k => K[k] = 0);
+  Object.assign(T, {x: 130, y: 545, a: 0, v: 0});
+  lockIntroControls(false);
+  ui();
+  maybeTutorial();
 }
 
 /** A few grey dust puffs at (x, y). */
@@ -110,10 +136,7 @@ function introUpd(dt) {
     // fading into the real game
     I.g += dt;
     if (I.g >= 0.8) {
-      INTRO = null;
-      lockIntroControls(false);
-      ui();
-      maybeTutorial();
+      finishIntro();
     }
     return;
   }
@@ -129,8 +152,8 @@ function introUpd(dt) {
     // BOOM
     I.hit = 1;
     shake = 1.1;
-    burst(BX, BY, 32, "#ffd34d", 420);
-    burst(BX, BY, 16, "#ffffff", 320);
+    burst(BX, BY, 32, "#ba70ff", 420);
+    burst(BX, BY, 16, "#e9d2ff", 320);
   }
   if (tau > 0 && tau < 1.4) {
     // Time-based emission instead of spawning on every display refresh.
@@ -278,19 +301,19 @@ function flask(px, py, rot, sc, col, lvl, label) {
 const mixa = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)); // blend two [r,g,b] colours
 const bFill = (t) => 0.45 + 0.35 * clamp((t - 4) / 1.4, 0, 1); // beaker liquid level 0..1 (rises while pouring)
 
-/** Beaker B: red potassium solution. When the water pours in it turns purple, then neon green, bubbles and glows. */
-// Timeline: water starts to arrive at t = 4.0 s, colour red -> purple from 4.2 s, neon green with bubbles
+/** Beaker B: red potassium solution. When the water pours in it turns purple, then bright violet, bubbles and glows. */
+// Timeline: water starts to arrive at t = 4.0 s, colour red -> purple from 4.2 s, bright violet with bubbles
 // and glow from 5.2 s. The sticker and the label are drawn last so the liquid never hides them.
 function beaker(t) {
   const fill = bFill(t),
     liq = fill * 56;
   const k = clamp((t - 4.2) / 1.2, 0, 1); // red -> purple as the water mixes in
-  const bub = clamp((t - 5.2) / 1.2, 0, 1); // the reaction starts: neon green, bubbles, glow
-  const col = "rgb(" + mixa(mixa([255, 80, 90], [150, 90, 230], k), [124, 255, 107], bub) + ")";
+  const bub = clamp((t - 5.2) / 1.2, 0, 1); // the reaction starts: bright violet, bubbles, glow
+  const col = "rgb(" + mixa(mixa([255, 80, 90], [150, 90, 230], k), [198, 112, 255], bub) + ")";
   const x = BX - 28,
     top = BY - 30;
   g.save();
-  g.shadowColor = "#7cff6b";
+  g.shadowColor = "#bb65ff";
   g.shadowBlur = 45 * bub * (0.75 + 0.25 * Math.sin(t * 12));
   g.fillStyle = "rgba(190,230,255,.12)";
   g.fillRect(x, top, 56, 60); // glass
@@ -404,7 +427,13 @@ function drawChad(pz, tt) {
     g.stroke();
   };
   const walk = (off) => (pz.stretch || !run ? 0 : Math.sin(run + off) * 0.7); // running leg swing
-  const leg = (lx, a) => limb(lx, -38, lx + Math.sin(a) * 36, -38 + Math.cos(a) * 36, 11);
+  const leg = (lx, a) => {
+    if (!pz.gallop) { limb(lx,-38,lx+Math.sin(a)*36,-38+Math.cos(a)*36,11); return; }
+    // Articulated running legs: lift the paw on the recovery stroke and bend the knee.
+    const stride = a / .7, lift = Math.max(0, stride) * 13;
+    const fx = lx + stride*24, fy = -2-lift, kx = lx + stride*9 + (lx<0?-7:8), ky = -21-lift*.4;
+    limb(lx,-38,kx,ky,10); limb(kx,ky,fx,fy,8); limb(fx,fy,fx+6,fy,7);
+  };
 
   leg(-30, pz.stretch ? -1.3 : walk(0));
   leg(-16, pz.stretch ? -1.1 : walk(Math.PI)); // back legs
@@ -770,16 +799,16 @@ function introDraw(t) {
     const a = 1 - tau / 0.7,
       rad = 20 + tau * 300;
     const fb = g.createRadialGradient(BX, BY, 0, BX, BY, rad);
-    fb.addColorStop(0, `rgba(255,245,170,${a})`);
-    fb.addColorStop(0.5, `rgba(255,140,40,${a * 0.7})`);
-    fb.addColorStop(1, "rgba(255,60,0,0)");
+    fb.addColorStop(0, `rgba(246,220,255,${a})`);
+    fb.addColorStop(0.5, `rgba(178,80,255,${a * 0.7})`);
+    fb.addColorStop(1, "rgba(125,35,220,0)");
     g.fillStyle = fb;
     g.beginPath();
     g.arc(BX, BY, rad, 0, TAU);
     g.fill();
   }
   if (tau > 0 && tau < 0.9) {
-    g.strokeStyle = `rgba(255,255,255,${1 - tau / 0.9})`;
+    g.strokeStyle = `rgba(211,151,255,${1 - tau / 0.9})`;
     g.lineWidth = 6;
     g.beginPath();
     g.arc(BX, BY, tau * 1000, 0, TAU);
@@ -874,50 +903,41 @@ function introDraw(t) {
     g.translate(W / 2, 200);
     g.rotate(-0.1);
     g.globalAlpha = Math.min(1, (1.4 - tau) * 1.5);
-    g.fillStyle = "#ff6b4a";
+    g.fillStyle = "#d2a0ff";
     g.font = "900 " + Math.round(54 + Math.min(tau, 0.2) * 120) + "px system-ui,sans-serif";
     g.fillText("BOOM!", 0, 0);
     g.restore();
-  }
-  if (tt < T_READY) {
-    g.fillStyle = "#6a7079";
-    g.font = "12px system-ui,sans-serif";
-    g.textAlign = "right";
-    g.fillText("Opening cinematic · please watch", W - 14, H - 12);
   }
 
   // dialog: a cartoon atom asks for help
   const da = I.go ? fa : Math.min(1, (tt - T_READY) * 2.5);
   if (tt >= T_READY && da > 0) {
     g.globalAlpha = da;
-    const x = 120,
-      y = 340,
-      w = 600,
-      h = 150;
-    g.fillStyle = "#1b2029";
-    g.beginPath();
-    g.roundRect(x, y, w, h, 14);
-    g.fill();
-    g.strokeStyle = "#e8a317";
-    g.lineWidth = 2;
-    g.stroke();
-    drawAtom(x + 100, y + 75, I.tt);
-    g.textAlign = "left";
-    g.textBaseline = "alphabetic";
-    g.fillStyle = "#ffd34d";
-    g.font = "700 24px system-ui,sans-serif";
-    g.font = "700 21px system-ui,sans-serif";
-    wrap(
-      "Oh no, it looks like Jamie\u2019s cat broke the periodic table, can you help us fix it?",
-      x + 205,
-      y + 44,
-      385,
-      28,
-    );
-    g.globalAlpha = da * (0.55 + 0.45 * Math.sin(I.tt * 4));
-    g.fillStyle = "#8b929c";
-    g.font = "13px system-ui,sans-serif";
-    g.fillText(tt >= T_READY + .5 ? "Click here or press Space to start" : "Get ready…", x + 205, y + 126);
+    const x = 94, y = 286, w = 652, h = 214;
+    const reaction = I.reaction || INTRO_REACTIONS[0];
+    g.save();
+    g.shadowColor = '#ae72fa'; g.shadowBlur = 20;
+    g.fillStyle = '#191c2b'; g.beginPath(); g.roundRect(x,y,w,h,16); g.fill();
+    g.shadowBlur = 0; g.strokeStyle = '#b98af5'; g.lineWidth = 2; g.stroke();
+    g.restore();
+    drawAtom(x+78,y+108,I.tt);
+    g.textAlign='left'; g.textBaseline='alphabetic';
+    const tx=x+156;
+    g.fillStyle='#d4b2ff'; g.font='800 13px system-ui,sans-serif';
+    g.fillText('⚠ LAB EMERGENCY  /  '+reaction.tag,tx,y+24);
+    g.fillStyle='#fff'; g.font='800 18px system-ui,sans-serif';
+    g.fillText('Oh no! Jamie’s cat knocked over',tx,y+49);
+    g.fillText('H₂O and Potassium (K)…',tx,y+72);
+    g.fillStyle='#33254b'; g.beginPath(); g.roundRect(tx-5,y+83,w-169,38,7); g.fill();
+    g.fillStyle='#e3bbff'; g.font='900 23px system-ui,sans-serif';
+    g.fillText(reaction.label,tx+5,y+110,w-190);
+    g.fillStyle='#e5e8f0'; g.font='600 15px system-ui,sans-serif';
+    wrap(reaction.detail,tx,y+141,w-176,19);
+    g.fillStyle='#ffd36b'; g.font='700 15px system-ui,sans-serif';
+    g.fillText('Help restore all 118 elements!',tx,y+181);
+    g.globalAlpha=da*(.72+.28*Math.sin(I.tt*4));
+    g.fillStyle='#c3b3d9'; g.font='12px system-ui,sans-serif';
+    g.fillText(tt>=T_READY+.5?'Click here or press Space to start':'Get ready…',tx,y+200);
     g.globalAlpha = 1;
   }
 }

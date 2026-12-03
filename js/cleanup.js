@@ -1,27 +1,82 @@
 /* Fictional arcade goo, saved with the Freight board. Vehicle and slow timer are session-only. */
 const CLEAN_BAY={x:268,y:490,w:140,h:100};
 const GOO_R=34, GOO_SLOW_TIME=4;
-let cleaner=false, gooSlow=0;
+let cleaner=false, gooSlow=0, mudSlow=0;
+// Short-lived water and soap artwork only; never persisted in S.
+const washEffects=[], practiceWashEffects=[];
+const WASH_LIFE=2.1, WASH_LIMIT=32;
+function addWashEffect(x,y,r=18,angle=0,effects=washEffects){
+  if(effects.length>=WASH_LIMIT)effects.shift();
+  const bubbles=Array.from({length:r>25?12:7},(_,i)=>({a:i*2.399+Math.random()*.35,dist:r*(.25+Math.random()*.7),size:2+Math.random()*4,delay:Math.random()*.18}));
+  effects.push({x,y,r,angle,age:0,bubbles});
+}
+function updateWashEffects(dt,effects=washEffects){for(let i=effects.length-1;i>=0;i--){effects[i].age+=dt;if(effects[i].age>=WASH_LIFE)effects.splice(i,1);}}
+function drawWashEffects(effects=washEffects){
+  for(const f of effects){const t=f.age,fade=Math.max(0,1-t/WASH_LIFE);g.save();g.translate(f.x,f.y);g.rotate(f.angle);
+    // A transparent wet patch with curved reflective highlights, below the vehicles.
+    g.globalAlpha=fade*.65;g.fillStyle='#62cde849';g.strokeStyle='#a8ebff70';g.lineWidth=1.2;g.beginPath();g.ellipse(0,0,f.r*1.08,f.r*.73,0,0,TAU);g.fill();g.stroke();
+    g.strokeStyle='#d9f7ff';g.beginPath();g.ellipse(-f.r*.12,-f.r*.08,f.r*.72,f.r*.42,0,3.6,5.35);g.stroke();
+    for(const b of f.bubbles){const u=Math.max(0,t-b.delay);if(t<b.delay)continue;const d=b.dist*(.35+Math.min(1,u*2)*.65),x=Math.cos(b.a)*d,y=Math.sin(b.a)*d*.66;
+      // Fresh water jets spread outward, followed by pale outlined soap bubbles.
+      if(u<.45){g.globalAlpha=(1-u/.45)*.85;g.strokeStyle='#a5e7ff';g.lineWidth=1.6;g.beginPath();g.moveTo(x*.45,y*.45);g.lineTo(x*1.3,y*1.3);g.stroke();}
+      const life=Math.max(0,1-u/1.3);if(life>0){g.globalAlpha=life*.9;g.fillStyle='#e0f7ffbb';g.strokeStyle='#effcff';g.lineWidth=.8;g.beginPath();g.arc(x,y-u*9,b.size*(.65+.35*Math.min(1,u*4)),0,TAU);g.fill();g.stroke();g.fillStyle='#ffffff';g.beginPath();g.arc(x-b.size*.25,y-u*9-b.size*.3,1,0,TAU);g.fill();}
+    }
+    // Little clean-surface glints after the foam settles.
+    if(t>.35){g.globalAlpha=Math.sin(Math.PI*clamp((t-.35)/1.75,0,1))*.85;g.strokeStyle='#e9ffff';g.lineWidth=1.2;for(const [x,y] of [[-f.r*.42,-f.r*.18],[f.r*.53,f.r*.23]]){const s=3+2*Math.sin(t*7);g.beginPath();g.moveTo(x-s,y);g.lineTo(x+s,y);g.moveTo(x,y-s);g.lineTo(x,y+s);g.stroke();}}
+    g.restore();
+  }
+}
+
+const MUD_R=16, MUD_SLOW_TIME=2, MUD_FACTOR=.55;
+function mudPrints(){if(!Array.isArray(S.mud))S.mud=[];return S.mud;}
+function mudAt(x,y){return mudPrints().some(p=>(x-p.x)**2+(y-p.y)**2<=MUD_R**2);}
+function addMudPrint(x,y,a){
+  if(x<12||x>W-12||y<40||y>H-120)return;
+  const prints=mudPrints();
+  if(prints.some(p=>Math.hypot(p.x-x,p.y-y)<10))return;
+  prints.push({x,y,a});save();
+}
+function botMudFactor(b,dt){
+  b.mudSlow=Math.max(0,(b.mudSlow||0)-dt);
+  if(mudAt(b.x,b.y))b.mudSlow=MUD_SLOW_TIME;
+  return b.mudSlow>0?MUD_FACTOR:1;
+}
+function drawMud(){
+  for(const p of mudPrints()){g.save();g.translate(p.x,p.y);g.rotate(p.a);
+    g.fillStyle="#754b2e";g.strokeStyle="#c19362";g.lineWidth=.9;
+    g.beginPath();g.ellipse(-3,0,6,5.5,0,0,TAU);g.fill();g.stroke();
+    for(const [x,y] of [[2,-6],[6,-2.3],[6,2.3],[2,6]]){g.beginPath();g.ellipse(x,y,2.8,2.5,0,0,TAU);g.fill();g.stroke();}
+    g.restore();
+  }
+}
+function updateMud(dt){
+  mudSlow=Math.max(0,mudSlow-dt);const prints=mudPrints();let removed=0;
+  if(cleaner){for(let i=prints.length-1;i>=0;i--){const p=prints[i];if(Math.hypot(T.x-p.x,T.y-p.y)>MUD_R+13)continue;prints.splice(i,1);removed++;addWashEffect(p.x,p.y,15,T.a);}
+    if(removed){msg="Mud cleaned! "+prints.length+" prints remaining.";msgT=2;save();}
+  }else if(mudAt(T.x,T.y)){if(mudSlow<=0){msg="Muddy paws! Truck slowed.";msgT=3;}mudSlow=MUD_SLOW_TIME;}
+}
 function gooPuddles(){
   if(!Array.isArray(S.goo)) S.goo=[];
   return S.goo;
 }
 function isSweeper(){return !Q && cleaner;}
-function resetCleanupVehicle(){cleaner=false;gooSlow=0;}
+function resetCleanupVehicle(){cleaner=false;gooSlow=0;mudSlow=0;washEffects.length=0;B.forEach(b=>b.mudSlow=0);}
 function inCleanupBay(x,y){return x>=CLEAN_BAY.x && x<=CLEAN_BAY.x+CLEAN_BAY.w && y>=CLEAN_BAY.y && y<=CLEAN_BAY.y+CLEAN_BAY.h;}
 function swapCleanupVehicle(){
-  if(Q||INTRO||$('paintDialog').open||$('creditsDialog').open||$('journalDialog').open||$('tut').open)return false;
+  if(Q||INTRO||onboardingOpen()||$('paintDialog').open||$('creditsDialog').open||$('journalDialog').open||$('tut').open)return false;
   if(!inCleanupBay(T.x,T.y)){msg='Park inside the blue cleanup bay first.';msgT=3;return false;}
   if(load){msg='Deliver your cargo before swapping vehicles.';msgT=3;return false;}
-  cleaner=!cleaner;gooSlow=0;T.v=0;moved=true;
+  cleaner=!cleaner;gooSlow=0;mudSlow=0;T.v=0;moved=true;updateBeamUI();
   msg=cleaner?'Street sweeper ready!':'Freight truck ready!';msgT=3;
   return true;
 }
 function addGoo(z){
   if(!gooPuddles().some(p=>p.z===z)){gooPuddles().push({z});save();}
 }
-function cleanupSpeedFactor(){return Q?1:cleaner?.82:gooSlow>0?.43:1;}
+function cleanupSpeedFactor(){return Q?1:cleaner?.82:Math.min(gooSlow>0?.43:1,mudSlow>0?MUD_FACTOR:1);}
 function cleanupUpdate(dt){
+  updateWashEffects(dt);
+  updateMud(dt);
   gooSlow=Math.max(0,gooSlow-dt);
   const pools=gooPuddles();
   let cleaned=false;
@@ -29,7 +84,7 @@ function cleanupUpdate(dt){
     const p=pools[i],a=catCenter(p.z);
     if(Math.hypot(T.x-a.x,T.y-a.y)>GOO_R+12)continue;
     if(cleaner){
-      pools.splice(i,1);cleaned=true;burst(a.x,a.y,14,'#9fffd5',95);
+      pools.splice(i,1);cleaned=true;addWashEffect(a.x,a.y,GOO_R,T.a);
     }else{
       if(gooSlow<=0){msg='Sticky goo! Truck slowed.';msgT=3;}
       gooSlow=GOO_SLOW_TIME;

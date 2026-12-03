@@ -1,0 +1,88 @@
+SOAP & LASER POLISH — 2026.12.02.8
+
+- Stationary defense rescues the robot immediately, then projects a dot at a randomly selected nearby spot. The cat watches for 0.65s, the dot approaches over 0.6s, and the cat follows a curved route until the 4.5s distraction ends. The cat flees in the direction of the lure. No changes to purchase prices, power duration, recharge, or the attack rotation. Successful rescues finish their animation even if the battery runs out.
+- Both the street sweeper and autonomous cleaners now leave temporary water spray, soap bubbles, a translucent wet patch and clean-surface glints where a hazard is removed. Visual effects expire after 2.1s and are capped at 32 active effects. No visual effects are saved. Hazards still clear immediately with the existing rules.
+- Freight Academy lessons 7, 8 and 9 demonstrate these same effects with isolated practice data. Updated patch notes appear once per version.
+- Validation: JavaScript syntax and inline Chromium tests passed for automatic rescue, power and recharge, upgrade purchases, cleanup, both final lessons, 80 randomized lure paths (including near edges), actual manual sweeper cleaning, effect rendering/fading and practice save isolation. Used simulated game positions, storage and time; full manual gameplay and live deployment not tested.
+
+DEPOT DEFENSE UPDATE — 2026.12.02.7
+
+- The $120 stationary laser defense replaces the manual truck beam. Existing saved beam ownership is honored without another purchase. The unit sits above the depot, scans when powered, and automatically rescues captured robots anywhere on the Freight board (not other attack types). B or the sidebar power button toggles it. A successful rescue releases the original robot with its original cargo and completes a three-second lure animation even if power runs out afterward.
+- Uptime starts at 20 seconds; upgrade to 35/50/75 seconds for $100/$200/$350. The battery recharges while off, taking up to 15 seconds. Once charged, manually turn it on again. Ownership and level persist; charge and power are session-only. Mode switches and intro replay turn it off; swapping the truck for the sweeper no longer disables it.
+- Four dedicated cleaning drones can be purchased for $90/$140/$220/$330. They independently travel to and remove existing goo and mud, then return to the cleanup bay. Auto-clean is on by default and can be toggled; drones are independent of delivery robots and the manual sweeper. Count and auto-clean preference persist; positions are runtime-only.
+- Freight Academy has nine lessons. Lesson 8 demonstrates automatic rescue; lesson 9 demonstrates autonomous cleaning, using isolated practice data. Existing skip/back and exit confirmation retained.
+- Validation: Node syntax checks and inline Chromium smoke tests with simulated positions, time and storage passed for purchase, battery/recharge, max upgrade, automatic rescue and beam-off loss, multiple cleaning drones, cleanup toggle, saved count, and both tutorial lessons. Full manual gameplay and live deployment not tested.
+
+LASER RESCUE UPDATE — 2026.12.02.6
+
+New: $120 truck laser beam, B or sidebar toggle, mouse aiming. Only robot ambushes are affected. Aim near the cat and away from the captured robot during its 3-second play window. The robot keeps its assignment and cargo while the cat chases the dot for 3 seconds and flees. Beam ownership is saved; beam activation resets on reload, vehicle swap or mode change.
+Training: eight lessons, new practice beam rescue, Back / Skip / Retry / Next, Enter and Space advance or skip, Escape and Exit prompt for confirmation. Focus outline removed from the outer training dialog, not keyboard buttons.
+Verification: Node syntax checks and Chromium inline smoke tests with mock storage and simulated game positions/time; no live deployment or full manual playthrough.
+
+CHAD'S CHEMISTRY SOS - ROBOT REVENGE UPDATE (2026.12.02.4)
+
+INSTALL
+1. Extract this archive to a temporary folder.
+2. Copy the included index.html, css and js folders over the existing project.
+   Merge folders and replace matching files. Do not remove your .git directory.
+3. Preview index.html using VS Code Live Server or your usual local web server.
+4. Run git status, review the diff, then commit and push when satisfied.
+
+EDIT PATCH NOTES
+Open js/tutorial.js. Change PATCH_VERSION and edit PATCH_NOTES (pairs of label and text).
+The welcome screen appears once per version, and the header Patch notes button reopens it.
+
+CONTROLS
+WASD or arrows: drive. Left click: select freight job. Right click: dispatch / recall robot.
+Shift + right click: send another idle robot to the same tile. E: cleanup vehicle.
+The training course uses the original steering physics, truck artwork and atomic weights,
+but practice state is separate from the real save. It pauses the main game when open.
+The starting truck carries 5 units: helium 4.003 needs 1 trip, oxygen 15.999 needs 4.
+
+HOTFIX
+- After selecting helium, press Enter, click Next lesson, or start driving to advance.
+- Every completed lesson accepts Enter; the seventh lesson teaches spill cleanup.
+- Maze passages are wider and the collision margin is 9 px rather than 28 px.
+- Hold the purple flask skip button for 1.5 seconds. Intro effects are now violet.
+- Delivery robots use small atom artwork in the main game and training.
+
+CAT CHAOS
+- Every five completed restorations (including re-deliveries) queues an attack.
+- A persisted four-attack bag prevents repeats, including across round boundaries.
+- If the remaining attacks have no eligible target, queued encounters wait; no repeat is forced.
+- Manual cat test buttons do not change the automatic rotation.
+- Cat attack 2 allows six seconds to approach from the rear (green marker).
+- Cat attack 4 targets a loaded robot, rolls and plays for three seconds, then swats it off-screen.
+  The robot is permanently removed from the crew; undelivered cargo becomes available again.
+- Older saves retain cash, upgrades and restored tiles. The new interval starts from the restored count.
+- Atom robots carry small element tiles suspended beneath their hooks.
+
+VALIDATION
+All JS files passed node --check. Chromium with inlined CSS/JS, simulated storage
+and deterministic game-state positioning verified the five-restoration threshold,
+two complete non-repeating rotations, persisted rotation state, deferral until a
+loaded robot is available, three-second robot capture and loss, released cargo,
+front-versus-rear rescue, scare jump, failed rescue and existing guard/goo behavior.
+Manual playthrough, visual tuning at every screen size and live deployment are not tested.
+
+TRICKSTER UPDATE
+- Freight controls grouped by upgrades, robots, and garage/save.
+- Bottom-right Cheats menu requires explicit consent. Enablement lasts only for the current page session. Reset remains a normal save control.
+- Cheats include cash, completion testing, the four attack tests, and a decorative chase preview.
+- A purely cosmetic courier and running cat cross the board occasionally. The first chase waits 12–22 seconds of active play, then 22–40 seconds between completed chases. Actual attacks take priority. No changes to real robot inventory, cargo, money, or attack rotation.
+- The introduction selects one of four highlighted reaction descriptions per play. The Coulomb-style blast is explicitly fictional. Edit INTRO_REACTIONS in js/intro.js.
+- Validation: all scripts passed node --check; Chromium inline-page tests with simulated storage checked consent, locked cash protection, enable/disable, cash grant, harmless chase, quiz visibility, and all four intro cards. Live hosting and full manual play not tested.
+
+ROBOT REVENGE UPDATE
+- Freight delivery radius starts at 32 px. Five upgrades cost $25, $50, $100, $200, $400 and reach 50, 75, 105, 140, 180 px respectively. Older saves keep their existing progress and start at level zero. Quizzes retain their original 70 px tolerance; robots retain their normal automatic delivery behavior.
+- A gold target ring shows the actual delivery area as soon as a job is selected; a temporary teal ring previews the new range after purchase. At higher levels some delivery rings overlap the depot. Stationary repeat loading is paced at 0.65 seconds per truck delivery.
+- Cat chase has a new articulated four-leg gait without a fixed swat. After the first chase leaves the board, the cat runs back chased by three decorative atom robots, one carrying a miniature truck. The entire two-part sequence is cosmetic and actual attacks can interrupt it.
+- Use Cheats > Preview both chases to see the full event.
+- Validation: all JavaScript files passed node --check. Inline Chromium tests with synthetic storage and manual game-state positioning verified old-save migration, purchases through maximum range, unload distance, stationary delivery pacing, quiz isolation, both chase scene render calls (one and three atoms respectively), miniature truck rendering path, unchanged save/robot data and sequence completion. Browser navigation was blocked; full manual driving, animation appearance during live playback and live deployment were not tested.
+
+2026.12.02.5 — Muddy Mischief
+- Fifth rotating attack: muddy paws. The cat crosses the board leaving brown paw prints, saved in Freight progress. Trucks and real robots move at 55% speed while touching mud and for two seconds afterward. The street sweeper removes prints permanently and is immune to mud. Goo and mud slowdowns do not multiply.
+- Mouse chase: after at least one element has been restored, the occasional decorative event alternates with the existing two-part robot chase. The cat bonks into a restored tile, the mouse escapes, and the cat hisses and jumps away. No tile, money, robot, or cargo is lost.
+- Cheats menu: 5 · Muddy paws and Preview mouse chase. Previewing muddy paws creates real saved tracks; the mouse chase is cosmetic. Attack rotation is not consumed by manual tests.
+- Existing four attacks, five-element cadence, range upgrades and old saves retained; existing unfinished attack bags are migrated to include the fifth attack.
+- Chromium inline-page tests with simulated storage and positions verified track creation, persistence, truck and robot slowdown, cleanup, mouse animation frames and save isolation, and two shuffled attack cycles (eligibility simulated for rotation). No browser exceptions; all JS files passed node --check. Live deployment and manual driving not tested.
