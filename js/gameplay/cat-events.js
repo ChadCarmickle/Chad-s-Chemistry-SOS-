@@ -39,7 +39,7 @@ function makeMudRoute(pattern){
 }
 function mudRouteAt(route,d){const pts=route.points;let i=1;while(i<pts.length-1&&d>pts[i].end)i++;const p=pts[i],q=pts[i-1],u=clamp((d-p.start)/Math.max(.001,p.end-p.start),0,1);return {x:q.x+(p.x-q.x)*u,y:q.y+(p.y-q.y)*u,a:Math.atan2(p.y-q.y,p.x-q.x),ink:p.ink};}
 function startCatAttack(type, queued = false) {
-  if (Q || INTRO || catEvent || !CAT_TYPES.includes(type)) return false;
+  if (Q || INTRO || catEvent || nDone===118 || !CAT_TYPES.includes(type)) return false;
   if(type===5){
     const route=makeMudRoute(S.firstMudPlayed ? undefined : "CAT");
     if(queued&&!S.firstMudPlayed){S.firstMudPlayed=true;save();}
@@ -125,7 +125,7 @@ function swatCatRobot(c){
   save();ui();
 }
 function catEventUpdate(dt) {
-  if (!catEvent && nDone===118) { if(S.catPending) finishCatEvent(true); return; }
+  if (nDone===118) { if(catEvent||S.catPending) finishCatEvent(true); return; }
   if (!catEvent && !startQueuedCatAttack()) return;
   const c=catEvent;c.t+=dt;
   if(c.state==='beamChase'){
@@ -288,6 +288,7 @@ const creditsDialog=$('creditsDialog');
 let escapingCredits=false;
 $('creditsOpen').onclick=()=>{
   if(Q||INTRO||nDone!==118||catEvent)return;
+  if(!finalWashReady()){msg='Final cleanup in progress!';msgT=3;return;}
   Object.keys(K).forEach(k=>K[k]=0);drawCreditsScene();creditsDialog.showModal();S.autoCreditsShown=true;save();
 };
 $('creditsClose').onclick=$('creditsDone').onclick=()=>{if(!escapingCredits)creditsDialog.close();};

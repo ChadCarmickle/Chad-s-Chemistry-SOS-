@@ -142,3 +142,37 @@ function drawCleanupBay(t){
   g.restore();g.font='700 10px system-ui,sans-serif';g.fillStyle=near?'#d9fffc':'#8ebdcd';g.fillText(near?(load?'Unload cargo first':cleaner?'E / Click: freight':'E / Click: sweeper'):'Park here to swap',w/2,85);
   g.restore();
 }
+
+// Completion-only cleanup: clear every saved hazard, then wash dirty regions in
+// a bounded sweep. No purchase, reward or real drone is required.
+let finalWashOwner=null, finalWash=null;
+function resetFinalWash(){finalWashOwner=null;finalWash=null;}
+function finalWashReady(){return !gooPuddles().length&&!mudPrints().length&&(!finalWash||finalWash.elapsed>=finalWash.end);}
+function updateFinalWash(dt){
+  if(Q||INTRO||nDone!==118)return;
+  if(finalWashOwner!==S){finalWashOwner=S;finalWash=null;}
+  const goo=gooPuddles(),mud=mudPrints();
+  if(goo.length||mud.length){
+    // A 6 x 4 grid bounds the number of wash effects even with a very long mud trail.
+    const cells=new Map();
+    function group(x,y,r){
+      if(!Number.isFinite(x)||!Number.isFinite(y))return;
+      const key=clamp(Math.floor(x/(W/6)),0,5)+6*clamp(Math.floor(y/(H/4)),0,3);
+      let cell=cells.get(key);if(!cell){cell={x:0,y:0,n:0,r:0};cells.set(key,cell);}
+      cell.x+=x;cell.y+=y;cell.n++;cell.r=Math.max(cell.r,r);
+    }
+    for(const p of goo){if(P[p.z]){const a=catCenter(p.z);group(a.x,a.y,GOO_R);}}
+    for(const p of mud)group(p.x,p.y,MUD_R);
+    const spots=[...cells.values()].map(c=>({x:c.x/c.n,y:c.y/c.n,r:Math.min(48,c.r+Math.sqrt(c.n)*5)})).sort((a,b)=>a.y-b.y||a.x-b.x);
+    goo.length=0;mud.length=0;gooSlow=0;mudSlow=0;B.forEach(b=>b.mudSlow=0);
+    save();
+    finalWash={spots,elapsed:0,next:0,end:2.5+WASH_LIFE};
+    msg='Final cleanup! Washing the periodic table.';msgT=5;
+  }
+  if(!finalWash)return;
+  finalWash.elapsed+=dt;
+  const f=finalWash;
+  while(f.next<f.spots.length&&f.elapsed>=2.5*f.next/Math.max(1,f.spots.length-1)){
+    const p=f.spots[f.next++];addWashEffect(p.x,p.y,p.r,0);
+  }
+}

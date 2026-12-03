@@ -39,7 +39,16 @@ function updateSeasons(dt){if(!progressionReady())return;
   if(nDone>=90&&nDone<113&&prior<3&&!S.winterSeasonSeen){S.winterSeasonSeen=true;setWeather('snow');msg='Winter has arrived! Watch for Christmas lights.';msgT=5;save();}
   if(S.hazardUnlocked&&typeof S.hardHat!=='boolean'){S.hardHat=true;save();}
   if(weatherMode==='fall'){if(!pumpkins.length)growPumpkins();for(const p of pumpkins)p.age=Math.min(4,p.age+dt);}else pumpkins=[];
-  if(nDone===118){if(!S.autoCreditsShown&&!catEvent){creditElapsed+=dt;if(creditElapsed>=CREDITS_DELAY){$('creditsOpen').click();if($('creditsDialog').open){S.autoCreditsShown=true;save();}}}}else creditElapsed=0;
+  if(nDone===118){
+    updateFinalWash(dt);
+    if(!S.autoCreditsShown&&!catEvent){
+      creditElapsed+=dt;
+      if(creditElapsed>=CREDITS_DELAY && finalWashReady()){
+        $('creditsOpen').click();
+        if($('creditsDialog').open){S.autoCreditsShown=true;save();}
+      }
+    }
+  }else {creditElapsed=0;resetFinalWash();}
   updateSeasonUI();
 }
 function drawHardHat(){// Called inside the rotated truck's existing local coordinate space.
@@ -62,6 +71,7 @@ function cutFlashlight(c,x,y,angle,reach=240,halfWidth=108){
 function drawNight(){if(Q||INTRO)return false;const amount=nightAmount();if(amount<=.005)return false;const c=nightCtx;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H+BOARD_HEADROOM);c.fillStyle=`rgba(3,8,20,${amount})`;c.fillRect(0,0,W,H+BOARD_HEADROOM);c.globalCompositeOperation='destination-out';
   function hole(x,y,r,strength){if(![x,y,r,strength].every(Number.isFinite)||r<=0)return;const grad=c.createRadialGradient(x,y+BOARD_HEADROOM,0,x,y+BOARD_HEADROOM,r);grad.addColorStop(0,`rgba(0,0,0,${strength})`);grad.addColorStop(.52,`rgba(0,0,0,${strength*.85})`);grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(x-r,y+BOARD_HEADROOM-r,r*2,r*2);}
   function revealRect(x,y,w,h,r){c.fillStyle='#000';c.beginPath();c.roundRect(x,y+BOARD_HEADROOM,w,h,r);c.fill();}
+  cutElementNightLights(c,amount);
   cutUtilityLights(hole,dayClock,revealRect);
   if(headlights)hole(T.x,T.y,33,1);
   if(headlights)cutFlashlight(c,T.x+Math.cos(T.a)*14,T.y+BOARD_HEADROOM+Math.sin(T.a)*14,T.a);

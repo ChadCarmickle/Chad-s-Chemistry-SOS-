@@ -1,3 +1,8 @@
+V14.7 — Glow & Final Cleanup
+- Restored elements remain illuminated in their family colors; unfinished tiles fade individually during automatic dusk.
+- Completion clears saved mud and goo, cancels pending cat attacks and plays a bounded soap-and-water wash before credits.
+- Existing night lamps, flashlight and seasonal scenes retained.
+
 V14.6 — Work Zone Lighting & Parking
 - Depot and cleanup bay have four perimeter lights each, with full-zone night illumination. Hazard label has protected contrast; lane markers moved away from it.
 - Cleaning drones return to four horizontal slots and face right with stationary brushes when parked.

@@ -1,6 +1,6 @@
 # Chad’s Chemistry SOS
 
-Version 2026.12.03.14.6 — Work Zone Lighting & Parking
+Version 2026.12.03.14.7 — Glow & Final Cleanup
 
 An educational, browser-based chemistry delivery game. No package installation or build step is required. Open the project folder in VS Code and serve `index.html` with a local static server (such as Live Server).
 

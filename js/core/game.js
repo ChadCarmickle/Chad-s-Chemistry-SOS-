@@ -1502,7 +1502,7 @@ function hud() {
     l2 = "Press E at the bay to swap back.";
   } else if (nDone == 118) {
     l1 = "All 118 elements restored!";
-    l2 = "Credits are ready.";
+    l2 = finalWashReady() ? "Credits are ready." : "Final cleanup in progress.";
   } else if (order) {
     const r = S.rem[order];
     l1 = "Job: " + SY[order] + " · " + r.toFixed(1) + " u left · about " + Math.ceil(r / cap()) + " trips";
@@ -1538,7 +1538,7 @@ function hud() {
 
   g.fillStyle = "#8b929c";
   g.font = "11px system-ui,sans-serif";
-  g.fillText(isSweeper() ? "Cleanup vehicle active" : Math.max(gooSlow,mudSlow) > 0 ? "Slowed · " + Math.ceil(Math.max(gooSlow,mudSlow)) + "s" : "Tip: press F at night for the flashlight.", x + 16, y + 105);
+  if(msgT<=0) g.fillText(isSweeper() ? "Cleanup vehicle active" : Math.max(gooSlow,mudSlow) > 0 ? "Slowed · " + Math.ceil(Math.max(gooSlow,mudSlow)) + "s" : nDone===118 ? "All deliveries complete." : "Tip: press F at night for the flashlight.", x + 16, y + 105);
   if (msgT > 0) {
     g.fillStyle = "#ff8a65";
     g.textAlign = "right";
@@ -1743,6 +1743,7 @@ function draw(t) {
     shake = Math.max(0, shake - 0.03);
   }
   if (INTRO) return introDraw(t);
+  if (!Q) drawRestoredTileHalos();
   for (let z = 1; z <= 118; z++) slot(z, t);
   if (!Q) drawHazardRowLabel();
   winFx();
@@ -1765,7 +1766,7 @@ function draw(t) {
   if (!Q) { drawCatEvent(t); drawTricksterChase(t); }
   truck();
   if (!Q) { drawDefense(t); drawCleaningDrones(t); }
-  if(drawNight()){drawPumpkins(t,true);drawWinterLights(t,true);drawUtilityLights(t,true);hud();winMsg();factCard();truck();if(tricksterChase?.kind==='nightCat')drawNightCat(tricksterChase);if(tricksterChase?.kind==='weather'&&tricksterChase.scene==='removeLights')drawLightCollector(tricksterChase);}
+  if(drawNight()){if(nDone===118)drawWashEffects();drawPumpkins(t,true);drawWinterLights(t,true);drawUtilityLights(t,true);hud();winMsg();factCard();truck();if(tricksterChase?.kind==='nightCat')drawNightCat(tricksterChase);if(tricksterChase?.kind==='weather'&&tricksterChase.scene==='removeLights')drawLightCollector(tricksterChase);}
   if (!catEvent) drawControlsHint(t);
   if (!Q) drawFirstJobGuide(t);
   PT.forEach((p) => {

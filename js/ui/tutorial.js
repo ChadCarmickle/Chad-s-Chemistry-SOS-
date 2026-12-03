@@ -1,6 +1,8 @@
 /* Welcome, hold-to-skip and isolated practice course. No training data enters S or save(). */
-const PATCH_VERSION = '2026.12.03.14.6';
+const PATCH_VERSION = '2026.12.03.14.7';
 const PATCH_NOTES = [
+  ['New', 'Restored elements glow at night; unfinished tiles fade out at dusk.'],
+  ['New', 'Final cleanup washes all mud and goo before the automatic credits.'],
   ['Fixed', 'Night cat lighting no longer uses invalid coordinates.'],
   ['Changed', 'Cargo-focused center panel, clear zone labels and four corner lights at each work zone.'],
   ['New', 'Auto, Day and Night control under Weather. Cleanup drones park in a horizontal row.'],
